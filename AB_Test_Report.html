@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MSS 3D — A/B Test Report</title>
+<style>
+/* ============ DESIGN TOKENS ============ */
+:root {
+  --bg: #F6F3EC;
+  --bg-alt: #EFEADC;
+  --surface: #FFFFFF;
+  --surface-2: #FBF9F2;
+  --border: #E3DCCA;
+  --border-strong: #C9BFA5;
+  --ink: #1A1611;
+  --ink-2: #4A4337;
+  --ink-3: #857C6A;
+  --ink-4: #B8AE95;
+
+  --engagement: #1E3A8A;
+  --engagement-soft: #DBE4F5;
+  --progression: #5B21B6;
+  --progression-soft: #E5DBF5;
+  --economy: #065F46;
+  --economy-soft: #CDE5DB;
+  --monetization: #0F766E;
+  --monetization-soft: #CCFBF1;
+  --cash: #059669;
+  --energy: #CA8A04;
+
+  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Monaco, 'Cascadia Code', 'Courier New', monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+
+/* Paper-texture-ish atmosphere */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(ellipse at top left, rgba(181, 159, 110, 0.06), transparent 50%),
+    radial-gradient(ellipse at bottom right, rgba(100, 120, 140, 0.04), transparent 50%);
+  z-index: 0;
+}
+
+.app { position: relative; z-index: 1; max-width: 1680px; margin: 0 auto; padding: 32px 40px 80px; }
+
+/* ============ HEADER ============ */
+.masthead { display: flex; justify-content: space-between; align-items: flex-end; padding-bottom: 18px; border-bottom: 1.5px solid var(--ink); margin-bottom: 24px; }
+.masthead .brand { display: flex; align-items: baseline; gap: 22px; }
+.masthead h1 { font-family: var(--font-display); font-weight: 600; font-size: 34px; letter-spacing: -0.02em; line-height: 1.1; }
+.masthead h1 em { font-style: normal; font-weight: 400; color: var(--ink-2); }
+.masthead .issue { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-3); }
+.masthead .tagline { text-align: right; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-3); }
+.masthead .tagline strong { display: block; font-family: var(--font-display); font-size: 14px; color: var(--ink); letter-spacing: 0; text-transform: none; font-weight: 600; margin-bottom: 2px; }
+
+/* ============ FILTER BAR ============ */
+.filter-bar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+  box-shadow: 0 1px 0 rgba(26, 22, 17, 0.03);
+  position: sticky;
+  top: 8px;
+  z-index: 60;
+}
+.filter-bar-label {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin-bottom: 12px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.filter-bar-label .actions { display: flex; gap: 12px; }
+.filter-bar-label button {
+  background: none; border: none; cursor: pointer;
+  font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--ink-2); padding: 0;
+  border-bottom: 1px dotted var(--ink-3);
+}
+.filter-bar-label button:hover { color: var(--ink); border-bottom-style: solid; }
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px 14px;
+}
+.filter {
+  position: relative;
+  display: flex; flex-direction: column; gap: 4px;
+  min-width: 0;
+}
+.filter > label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  display: flex; justify-content: space-between;
+}
+.filter > label .hint {
+  text-transform: none; letter-spacing: 0; font-size: 9.5px; color: var(--ink-4);
+}
+
+/* Trigger button that opens dropdown */
+.filter-trigger {
+  background: var(--bg-alt);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 7px 10px;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+  display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  min-height: 32px;
+  transition: border-color .15s, background .15s;
+}
+.filter-trigger:hover:not(:disabled) { border-color: var(--border-strong); background: var(--surface); }
+.filter-trigger:disabled { opacity: 0.4; cursor: not-allowed; }
+.filter-trigger .chevron { color: var(--ink-3); font-size: 10px; }
+.filter-trigger .selection { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.filter-trigger.active { border-color: var(--ink); background: var(--surface); }
+
+/* Popover dropdown */
+.filter-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 50;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  padding: 6px;
+  min-width: 100%;
+  box-shadow: 0 12px 28px rgba(26, 22, 17, 0.14), 0 2px 6px rgba(26, 22, 17, 0.06);
+  max-height: 280px; overflow-y: auto;
+  display: none;
+}
+.filter-panel.open { display: block; }
+.filter-panel .opt {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 8px;
+  border-radius: 2px;
+  font-size: 12.5px;
+  cursor: pointer;
+  user-select: none;
+}
+.filter-panel .opt:hover { background: var(--bg-alt); }
+.filter-panel .opt input { accent-color: var(--ink); }
+.filter-panel .opt .count { margin-left: auto; font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-3); }
+
+/* Date range */
+.date-range { display: flex; gap: 6px; align-items: center; }
+.date-range input[type=date] {
+  background: var(--bg-alt); border: 1px solid var(--border); border-radius: 3px;
+  padding: 6px 8px; font-family: var(--font-mono); font-size: 11.5px; color: var(--ink);
+  min-height: 32px; flex: 1; min-width: 0;
+}
+.date-range input[type=date]:focus { outline: none; border-color: var(--ink); background: var(--surface); }
+.date-range .sep { color: var(--ink-3); font-family: var(--font-mono); font-size: 11px; }
+
+/* Segmented toggle */
+.seg {
+  display: inline-flex;
+  background: var(--bg-alt); border: 1px solid var(--border); border-radius: 3px;
+  padding: 2px; gap: 2px;
+}
+.seg button {
+  flex: 1;
+  background: transparent; border: none; padding: 5px 0;
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--ink-2); cursor: pointer; border-radius: 2px;
+}
+.seg button:hover { color: var(--ink); }
+.seg button.on { background: var(--ink); color: var(--bg); }
+
+/* ============ COHORT STRIP ============ */
+.cohort-strip {
+  background: var(--ink);
+  color: var(--bg);
+  border-radius: 4px;
+  padding: 14px 22px;
+  margin-bottom: 14px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+  align-items: center;
+}
+.cohort-strip .stat .label {
+  font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.22em;
+  text-transform: uppercase; color: var(--ink-4); margin-bottom: 3px;
+}
+.cohort-strip .stat .value {
+  font-family: var(--font-display); font-weight: 600;
+  font-size: 20px; color: var(--bg); letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.cohort-strip .stat .value .unit {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--ink-4); margin-left: 4px;
+}
+
+/* ============ A/B STRIP ============ */
+.ab-strip {
+  background: var(--surface);
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  margin-bottom: 18px;
+  padding: 16px 20px 20px;
+  display: none;
+}
+.ab-strip.show { display: block; }
+.ab-strip .ab-header {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding-bottom: 12px; margin-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.ab-strip h3 {
+  font-family: var(--font-display); font-size: 16px; font-weight: 600; letter-spacing: -0.01em;
+}
+.ab-strip h3 .tag {
+  display: inline-block;
+  font-family: var(--font-mono); font-size: 9.5px; font-weight: 600; letter-spacing: 0.2em;
+  text-transform: uppercase; background: var(--ink); color: var(--bg);
+  padding: 3px 7px; vertical-align: middle; margin-right: 10px;
+  border-radius: 2px;
+}
+.ab-strip .test-name {
+  font-family: var(--font-mono); font-size: 13px; color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.ab-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.ab-table th, .ab-table td {
+  text-align: right; padding: 8px 12px;
+  font-variant-numeric: tabular-nums; font-family: var(--font-mono);
+}
+.ab-table th:first-child, .ab-table td:first-child {
+  text-align: left; font-family: var(--font-body); font-weight: 500;
+}
+.ab-table thead th {
+  font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--ink-3); font-weight: 500;
+  border-bottom: 1px solid var(--border); padding-bottom: 10px;
+}
+.ab-table thead th.control-col { color: var(--ink); }
+.ab-table tbody tr { border-bottom: 1px dotted var(--border); }
+.ab-table tbody tr:last-child { border-bottom: none; }
+.ab-table .delta { font-size: 10.5px; display: block; color: var(--ink-3); margin-top: 2px; }
+.ab-table .delta.pos { color: var(--monetization); }
+.ab-table .delta.neg { color: #B91C1C; }
+
+/* ============ SECTIONS ============ */
+.section { margin-top: 32px; }
+.section-head {
+  display: flex; justify-content: space-between; align-items: flex-end;
+  margin-bottom: 16px; padding-bottom: 10px;
+  border-bottom: 1px solid var(--ink);
+  position: relative;
+}
+.section-head::after {
+  content: ''; position: absolute; bottom: -2.5px; left: 0;
+  width: 64px; height: 4px; background: var(--section-color, var(--ink));
+}
+.section-head .num {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--ink-3); margin-bottom: 2px;
+}
+.section-head h2 {
+  font-family: var(--font-display); font-weight: 600; font-size: 26px;
+  letter-spacing: -0.02em; line-height: 1.15;
+}
+.section-head h2 em { font-style: normal; font-weight: 400; color: var(--ink-2); }
+.section-head .meta {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.15em;
+  text-transform: uppercase; color: var(--ink-3); text-align: right;
+  max-width: 380px;
+}
+
+/* Section color variables */
+.section.engagement    { --section-color: var(--engagement);    --section-soft: var(--engagement-soft); }
+.section.progression   { --section-color: var(--progression);   --section-soft: var(--progression-soft); }
+.section.economy       { --section-color: var(--economy);       --section-soft: var(--economy-soft); }
+.section.monetization  { --section-color: var(--monetization);  --section-soft: var(--monetization-soft); }
+
+/* ============ KPI CARDS ============ */
+.kpi-row { display: grid; gap: 10px; margin-bottom: 14px; }
+.kpi-row.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.kpi-row.cols-4 { grid-template-columns: repeat(4, 1fr); }
+.kpi-row.cols-5 { grid-template-columns: repeat(5, 1fr); }
+.kpi-row.cols-6 { grid-template-columns: repeat(6, 1fr); }
+
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 14px 16px 12px;
+  position: relative;
+  overflow: hidden;
+}
+.kpi::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: var(--section-color);
+}
+.kpi .kpi-label {
+  font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--ink-3);
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 6px;
+  min-height: 24px;
+}
+.kpi .kpi-label .info { color: var(--ink-4); font-size: 10px; }
+.kpi .kpi-value {
+  font-family: var(--font-display);
+  font-weight: 600; font-size: 28px; line-height: 1.1; letter-spacing: -0.02em;
+  color: var(--ink); margin: 2px 0 2px;
+  font-variant-numeric: tabular-nums;
+}
+.kpi .kpi-value.small { font-size: 22px; }
+.kpi .kpi-value .unit {
+  font-family: var(--font-mono); font-size: 11px; font-weight: 500;
+  letter-spacing: 0.05em; color: var(--ink-3); margin-left: 2px;
+  text-transform: lowercase;
+}
+.kpi .kpi-sub {
+  font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-2);
+  font-variant-numeric: tabular-nums; margin-top: 4px;
+  display: flex; gap: 8px; flex-wrap: wrap;
+}
+.kpi .kpi-sub span { white-space: nowrap; }
+.kpi .kpi-sub b { color: var(--ink); font-weight: 600; }
+
+/* ============ CHART CARDS ============ */
+.chart-grid { display: grid; gap: 10px; margin-bottom: 14px; }
+.chart-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+.chart-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.chart-grid.cols-21 { grid-template-columns: 2fr 1fr; }
+.chart-grid.cols-12 { grid-template-columns: 1fr 2fr; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 14px 16px 12px;
+  display: flex; flex-direction: column; min-height: 0;
+}
+.card-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  margin-bottom: 10px; gap: 12px;
+}
+.card-head h4 {
+  font-family: var(--font-display); font-size: 14px; font-weight: 600;
+  letter-spacing: -0.01em; color: var(--ink);
+}
+.card-head h4 em { font-style: normal; font-weight: 400; color: var(--ink-2); }
+.card-head .card-meta {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.card-body { flex: 1; position: relative; min-height: 0; }
+.chart-wrap { position: relative; height: 220px; }
+.chart-wrap.tall { height: 280px; }
+.chart-wrap.short { height: 160px; }
+
+.caption {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em;
+  color: var(--ink-3); margin-top: 8px; line-height: 1.4;
+}
+
+/* ============ SINKS TABLE ============ */
+.sinks-table {
+  width: 100%; border-collapse: collapse; font-size: 12.5px;
+}
+.sinks-table th, .sinks-table td {
+  padding: 7px 10px; text-align: right;
+  font-variant-numeric: tabular-nums; font-family: var(--font-mono);
+}
+.sinks-table th:first-child, .sinks-table td:first-child {
+  text-align: left; font-family: var(--font-body); font-weight: 500;
+}
+.sinks-table thead th {
+  font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--ink-3); font-weight: 500;
+  border-bottom: 1px solid var(--border); padding-bottom: 8px;
+}
+.sinks-table tbody tr { border-bottom: 1px dotted var(--border); }
+.sinks-table tbody tr:last-child { border-bottom: none; }
+.sinks-table tbody tr:hover { background: var(--surface-2); }
+.sinks-table .swatch { display: inline-block; width: 10px; height: 10px; margin-right: 7px; vertical-align: middle; border-radius: 2px; }
+.sinks-table .bar-cell { width: 140px; }
+.sinks-table .bar-inline {
+  position: relative; height: 7px; background: var(--bg-alt); border-radius: 1px; overflow: hidden; margin-top: 4px;
+}
+.sinks-table .bar-inline > span {
+  position: absolute; inset: 0 auto 0 0; border-radius: 1px;
+}
+
+/* ============ FOOTER ============ */
+.colophon {
+  margin-top: 48px; padding-top: 18px;
+  border-top: 1px solid var(--border-strong);
+  display: flex; justify-content: space-between; align-items: center;
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.15em;
+  text-transform: uppercase; color: var(--ink-3);
+}
+.colophon strong { color: var(--ink-2); font-weight: 500; }
+
+/* ============ MISC ============ */
+.warning-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: #FEF3C7; border: 1px solid #FCD34D;
+  color: #78350F;
+  padding: 4px 10px; border-radius: 2px;
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 500;
+  margin-left: 10px;
+}
+
+.muted { color: var(--ink-3); }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* Responsive */
+@media (max-width: 1280px) {
+  .filter-grid { grid-template-columns: repeat(3, 1fr); }
+  .kpi-row.cols-6 { grid-template-columns: repeat(3, 1fr); }
+  .kpi-row.cols-5 { grid-template-columns: repeat(3, 1fr); }
+  .kpi-row.cols-4 { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 900px) {
+  .app { padding: 20px; }
+  .filter-grid { grid-template-columns: 1fr 1fr; }
+  .chart-grid.cols-2, .chart-grid.cols-3, .chart-grid.cols-21, .chart-grid.cols-12 { grid-template-columns: 1fr; }
+  .kpi-row.cols-3, .kpi-row.cols-4 { grid-template-columns: 1fr 1fr; }
+  .cohort-strip { grid-template-columns: 1fr 1fr; }
+}
+
+/* ── Tab bar ─────────────────────────────────────────────────── */
+.test-tabs {
+  display: flex;
+  gap: 0;
+  padding: 0 0 0 0;
+  border-bottom: 2px solid var(--ink);
+  margin-bottom: 0;
+}
+.test-tab {
+  padding: 11px 26px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  border: none;
+  background: var(--bg-alt);
+  color: var(--ink-3);
+  border-radius: 4px 4px 0 0;
+  margin-right: 4px;
+  transition: all .15s;
+  line-height: 1.2;
+}
+.test-tab:hover { color: var(--ink-2); background: var(--surface-2); }
+.test-tab.on { background: var(--ink); color: var(--bg); }
+.test-tab .vtag {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  display: block;
+  margin-top: 2px;
+  opacity: 0.65;
+}
+</style>
+<style>
+.verdict-banner{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-radius:4px;margin-bottom:16px;border:1.5px solid;}
+.verdict-banner.noroll{background:#FEF2F2;border-color:#EF4444;}
+.verdict-banner.roll{background:#ECFDF5;border-color:#10B981;}
+.verdict-banner .vb-label{font-family:var(--font-mono);font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:var(--ink-3);margin-bottom:3px;}
+.verdict-banner .vb-verdict{font-family:var(--font-display);font-size:20px;font-weight:600;}
+.verdict-banner.noroll .vb-verdict{color:#991B1B;}
+.verdict-banner.roll .vb-verdict{color:#065F46;}
+.verdict-banner .vb-note{font-family:var(--font-body);font-size:12px;color:var(--ink-2);max-width:620px;text-align:right;line-height:1.5;}
+.stat-table{width:100%;border-collapse:collapse;font-size:12px;background:var(--surface);border:1px solid var(--border);border-radius:4px;overflow:hidden;margin-bottom:12px;}
+.stat-table th,.stat-table td{padding:9px 12px;text-align:right;font-family:var(--font-mono);font-variant-numeric:tabular-nums;}
+.stat-table th:first-child,.stat-table td:first-child{text-align:left;font-family:var(--font-body);}
+.stat-table thead th{font-size:9px;letter-spacing:0.16em;text-transform:uppercase;color:var(--ink-2);font-weight:600;border-bottom:1.5px solid var(--border-strong);padding:10px 12px;background:var(--bg-alt);}
+.stat-table tbody tr{border-bottom:1px solid var(--border);}
+.stat-table tbody tr:last-child{border-bottom:none;}
+.stat-table tbody tr:hover{background:var(--surface-2);}
+.stat-table tbody tr.primary-row{background:#FFFBEB;}
+.stat-table .uplift-pill{font-family:var(--font-mono);font-size:11px;font-weight:600;padding:2px 8px;border-radius:3px;display:inline-block;}
+.stat-table .uplift-pill.up-pos{background:#D1FAE5;color:#065F46;}
+.stat-table .uplift-pill.up-neg{background:#FEE2E2;color:#B91C1C;}
+.stat-table .uplift-pill.up-flat{background:var(--bg-alt);color:var(--ink-3);}
+.stat-table .badge{font-family:var(--font-mono);font-size:9px;padding:2px 7px;border-radius:3px;letter-spacing:0.1em;text-transform:uppercase;font-weight:600;}
+.stat-table .badge.sig{background:#10B981;color:#fff;}
+.stat-table .badge.signeg{background:#EF4444;color:#fff;}
+.stat-table .badge.ns{background:var(--bg-alt);color:var(--ink-3);}
+.stat-table .badge.gold{background:#F59E0B;color:#fff;}
+.os-subhead{font-family:var(--font-display);font-size:15px;font-weight:600;margin:16px 0 8px;padding-bottom:5px;border-bottom:1px solid var(--border);}
+.note-line{font-family:var(--font-mono);font-size:10px;color:var(--ink-3);margin-bottom:10px;letter-spacing:0.05em;}
+.vtab-row{display:flex;gap:4px;margin-bottom:16px;border-bottom:1.5px solid var(--ink);}
+.vtab{padding:8px 20px;font-family:var(--font-display);font-size:13px;letter-spacing:2px;cursor:pointer;border:none;background:var(--bg-alt);color:var(--ink-3);border-radius:4px 4px 0 0;margin-right:4px;transition:all .2s;}
+.vtab.active{background:var(--ink);color:var(--bg);}
+.vtab-panel{display:none;}.vtab-panel.active{display:block;}
+.cann-controls{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px;background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:12px 16px;}
+.cann-metric-toggle{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.cann-placement-filter{display:flex;flex-direction:column;gap:6px;position:relative;}
+.cann-placement-filter .filter-panel{position:absolute;top:calc(100% + 4px);left:0;z-index:50;background:var(--surface);border:1px solid var(--border-strong);border-radius:3px;padding:6px;min-width:260px;box-shadow:0 12px 28px rgba(26,22,17,0.14);max-height:320px;overflow-y:auto;display:none;}
+.cann-placement-filter .filter-panel.open{display:block;}
+.cann-placement-filter .opt{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:2px;font-size:12px;cursor:pointer;}
+.cann-placement-filter .opt:hover{background:var(--bg-alt);}
+.cc-label{font-family:var(--font-mono);font-size:9px;letter-spacing:0.16em;text-transform:uppercase;color:var(--ink-3);margin-right:4px;}
+.cc-btn{background:var(--bg-alt);border:1px solid var(--border);border-radius:3px;padding:5px 11px;font-family:var(--font-mono);font-size:10.5px;color:var(--ink-2);cursor:pointer;}
+.cc-btn:hover{border-color:var(--border-strong);}
+.cc-btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink);}
+.cann-table{width:100%;border-collapse:collapse;font-size:11px;}
+.cann-table th,.cann-table td{padding:5px 8px;text-align:right;font-family:var(--font-mono);font-variant-numeric:tabular-nums;}
+.cann-table th:first-child,.cann-table td:first-child{text-align:left;font-family:var(--font-body);}
+.cann-table thead th{font-size:8.5px;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink-3);font-weight:500;border-bottom:1px solid var(--border);}
+.cann-table tbody tr{border-bottom:1px dotted var(--border);}
+.cann-table tbody tr:hover{background:var(--surface-2);}
+.cann-table .bar{display:inline-block;height:8px;border-radius:1px;vertical-align:middle;margin-right:5px;}
+.cann-table .new{background:#D1FAE5;color:#065F46;font-size:8px;padding:1px 4px;border-radius:2px;}
+.cann-table .absent{background:#FEE2E2;color:#991B1B;font-size:8px;padding:1px 4px;border-radius:2px;}
+.cann-insight{background:#FFFBEB;border:1px solid #FDE68A;border-radius:3px;padding:11px 15px;margin-bottom:12px;font-size:12px;line-height:1.7;color:var(--ink-2);}
+.cann-insight b{color:var(--ink);}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="masthead">
+    <div class="brand"><div>
+      <div class="issue">MSS 3D · A/B Test Brief</div>
+      <h1>A/B Test <em>Report</em></h1>
+    </div></div>
+    <div class="tagline"><strong>Android · iOS</strong></div>
+  </header>
+
+  <div class="test-tabs">
+    <button class="test-tab on" id="tab-HP" onclick="switchReport('HP')">Hot Products<span class="vtag">Bonus Activated · Android</span></button>
+    <button class="test-tab" id="tab-EM" onclick="switchReport('EM')">Employee Management<span class="vtag">EMS Cashier Trial · Android</span></button>
+    <button class="test-tab" id="tab-IA" onclick="switchReport('IA')">Intrusive Ads<span class="vtag">EF · PU · iOS</span></button>
+  </div>
+
+  <!-- FILTER BAR -->
+  <div class="filter-bar">
+    <div class="filter-bar-label">
+      <span>§ Filters · applied to all tiles</span>
+      <div class="actions"><button onclick="resetFilters()">Reset</button></div>
+    </div>
+    <div class="filter-grid" style="grid-template-columns:repeat(2,1fr)">
+      <div class="filter" data-filter="country">
+        <label>01 · Country</label>
+        <button class="filter-trigger" onclick="togglePanel('country')">
+          <span class="selection" id="sel-country">All countries</span><span class="chevron">▾</span>
+        </button>
+        <div class="filter-panel" id="panel-country"></div>
+      </div>
+      <div class="filter" data-filter="variant">
+        <label>02 · Variant</label>
+        <button class="filter-trigger" onclick="togglePanel('variant')">
+          <span class="selection" id="sel-variant">All variants</span><span class="chevron">▾</span>
+        </button>
+        <div class="filter-panel" id="panel-variant"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COHORT STRIP -->
+  <div class="cohort-strip">
+    <div class="stat"><div class="label">Default</div><div class="value" id="stat-ctrl">—<span class="unit">users</span></div></div>
+    <div class="stat"><div class="label">Cohort · Test</div><div class="value" id="stat-test">—<span class="unit">users</span></div></div>
+    <div class="stat"><div class="label">Primary metric</div><div class="value" id="stat-primary" style="font-size:16px">—</div></div>
+    <div class="stat"><div class="label">Sample sufficiency</div><div class="value" id="stat-suff" style="font-size:13px;line-height:1.4">—</div></div>
+  </div>
+
+  <div id="verdict-mount"></div>
+
+  <!-- A/B STRIP -->
+  <div class="ab-strip show" id="ab-strip">
+    <div class="ab-header">
+      <h3><span class="tag">A/B</span> <span id="ab-test-label">—</span></h3>
+      <div class="test-name" id="ab-test-meta">—</div>
+    </div>
+    <div style="overflow-x:auto"><table class="ab-table" id="ab-table"></table></div>
+  </div>
+
+  <!-- MONETIZATION -->
+  <section class="section monetization">
+    <div class="section-head">
+      <div><div class="num">§ 01 — Monetization</div><h2>Revenue &amp; <em>LTV</em></h2></div>
+      <div class="meta">LTV-7 &amp; IAP conversion per user.</div>
+    </div>
+    <div class="kpi-row cols-4" id="mon-kpis"></div>
+    <div class="chart-grid">
+      <div class="card"><div class="card-head"><h4>LTV Trend <em>cumulative per user</em></h4><div class="card-meta" id="ltv-meta">—</div></div>
+        <div class="card-body"><div class="chart-wrap"><canvas id="ch-ltv"></canvas></div></div>
+        <div class="caption" id="ltv-caption">Cumulative LTV per user D0–D14. Updates with country filter.</div></div>
+      <div class="card"><div class="card-head"><h4>LTV-7 <em>by country</em></h4><div class="card-meta" id="rev-meta">—</div></div>
+        <div class="card-body"><div class="chart-wrap"><canvas id="ch-rev"></canvas></div></div>
+        <div class="caption">LTV-7 per user per country, Default vs Test.</div></div>
+    </div>
+  </section>
+
+  <!-- ENGAGEMENT -->
+  <section class="section engagement">
+    <div class="section-head">
+      <div><div class="num">§ 02 — Engagement &amp; Retention</div><h2>Return rates &amp; <em>progression</em></h2></div>
+      <div class="meta">D1 / D3 / D7 retention and Level 10.</div>
+    </div>
+    <div class="kpi-row cols-4" id="eng-kpis"></div>
+    <div class="chart-grid">
+      <div class="card"><div class="card-head"><h4>Retention <em>D1 · D3 · D7</em></h4><div class="card-meta" id="ret-meta">—</div></div>
+        <div class="card-body"><div class="chart-wrap"><canvas id="ch-ret"></canvas></div></div>
+        <div class="caption">Grouped bars per day.</div></div>
+      <div class="card"><div class="card-head"><h4>Uplift vs Default <em>pp difference</em></h4><div class="card-meta" id="lv-meta">—</div></div>
+        <div class="card-body"><div class="chart-wrap"><canvas id="ch-lv"></canvas></div></div>
+        <div class="caption">Percentage-point difference across D1, D3, D7 &amp; Level 10.</div></div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section class="section progression">
+    <div class="section-head">
+      <div><div class="num">§ 03 — Statistical Results</div><h2><em>Significance</em></h2></div>
+      <div class="meta">Two-tailed Welch’s t-test · α = 0.05</div>
+    </div>
+    <div class="vtab-row">
+      <button class="vtab active" id="vtab-v1" onclick="showVTab('v1')">Variant 1</button>
+      <button class="vtab" id="vtab-v2" onclick="showVTab('v2')">Variant 2</button>
+    </div>
+    <div id="vp-v1" class="vtab-panel active"></div>
+    <div id="vp-v2" class="vtab-panel"></div>
+  </section>
+
+  <!-- CANNIBALIZATION -->
+  <section class="section economy">
+    <div class="section-head">
+      <div><div class="num">§ 04 — IAP Placement Breakdown</div><h2>Placement <em>conversion</em></h2></div>
+      <div class="meta">Conversion rate per IAP placement. Revenue numbers excluded.</div>
+    </div>
+    <div id="cann-mount"></div>
+  </section>
+
+  <div class="colophon">
+    <span>PlaySpare Analytics · <strong>MSS 3D</strong> · A/B Test Report</span>
+    <span id="col-sub">—</span>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+var DATA = {"country":{"HP":[{"test":"HP","country":"Brazil","os":"android","group":"test_hot_products_bonus_activated","tu":21476,"iap_conv":0.002,"iap_rev":117.09,"ad_rev":717.85,"total_rev":834.94,"iap_rpu":0.0055,"ad_rpu":0.0334,"total_rpu":0.0389,"d1":28.63,"d3":12.19,"d7":5.41,"lv10":8.21,"ltv7":0.043,"ltv7_users":9993},{"test":"HP","country":"Brazil","os":"android","group":"default","tu":21251,"iap_conv":0.0018,"iap_rev":152.61,"ad_rev":677.06,"total_rev":829.67,"iap_rpu":0.0072,"ad_rpu":0.0319,"total_rpu":0.039,"d1":28.41,"d3":12.04,"d7":5.24,"lv10":8.44,"ltv7":0.0402,"ltv7_users":9790},{"test":"HP","country":"India","os":"android","group":"test_hot_products_bonus_activated","tu":66830,"iap_conv":0.0003,"iap_rev":256.27,"ad_rev":573.99,"total_rev":830.26,"iap_rpu":0.0038,"ad_rpu":0.0086,"total_rpu":0.0124,"d1":31.76,"d3":13.81,"d7":5.4,"lv10":14.58,"ltv7":0.0138,"ltv7_users":32284},{"test":"HP","country":"India","os":"android","group":"default","tu":66649,"iap_conv":0.0003,"iap_rev":175.49,"ad_rev":548.03,"total_rev":723.52,"iap_rpu":0.0026,"ad_rpu":0.0082,"total_rpu":0.0109,"d1":31.96,"d3":13.67,"d7":5.36,"lv10":14.99,"ltv7":0.0122,"ltv7_users":32396},{"test":"HP","country":"Indonesia","os":"android","group":"test_hot_products_bonus_activated","tu":27017,"iap_conv":0.0012,"iap_rev":137.84,"ad_rev":548.75,"total_rev":686.59,"iap_rpu":0.0051,"ad_rpu":0.0203,"total_rpu":0.0254,"d1":38.47,"d3":17.02,"d7":6.64,"lv10":19.01,"ltv7":0.0292,"ltv7_users":11763},{"test":"HP","country":"Indonesia","os":"android","group":"default","tu":26955,"iap_conv":0.0011,"iap_rev":189.85,"ad_rev":523.39,"total_rev":713.24,"iap_rpu":0.007,"ad_rpu":0.0194,"total_rpu":0.0265,"d1":36.98,"d3":16.33,"d7":6.55,"lv10":19.07,"ltv7":0.0323,"ltv7_users":11787},{"test":"HP","country":"Iraq","os":"android","group":"default","tu":29402,"iap_conv":0.0002,"iap_rev":13.97,"ad_rev":254.23,"total_rev":268.2,"iap_rpu":0.0005,"ad_rpu":0.0086,"total_rpu":0.0091,"d1":35.52,"d3":16.15,"d7":6.17,"lv10":10.88,"ltv7":0.0097,"ltv7_users":14533},{"test":"HP","country":"Iraq","os":"android","group":"test_hot_products_bonus_activated","tu":29326,"iap_conv":0.0002,"iap_rev":18.89,"ad_rev":291.89,"total_rev":310.79,"iap_rpu":0.0006,"ad_rpu":0.01,"total_rpu":0.0106,"d1":36.13,"d3":16.73,"d7":6.47,"lv10":10.93,"ltv7":0.0122,"ltv7_users":14460},{"test":"HP","country":"United States of America","os":"android","group":"default","tu":4215,"iap_conv":0.0157,"iap_rev":1059.96,"ad_rev":1291.16,"total_rev":2351.12,"iap_rpu":0.2515,"ad_rpu":0.3063,"total_rpu":0.5578,"d1":29.04,"d3":12.22,"d7":6.01,"lv10":9.85,"ltv7":0.6995,"ltv7_users":2093},{"test":"HP","country":"United States of America","os":"android","group":"test_hot_products_bonus_activated","tu":4005,"iap_conv":0.0152,"iap_rev":972.22,"ad_rev":1201.5,"total_rev":2173.72,"iap_rpu":0.2428,"ad_rpu":0.3,"total_rpu":0.5428,"d1":28.59,"d3":12.38,"d7":5.46,"lv10":9.34,"ltv7":0.6123,"ltv7_users":1891}],"EM":[{"country":"Brazil","os":"android","group":"test_ems_cashier_trial","tu":25498,"ltv7_users":24840,"iap_conv":0.2,"iap_rev":341.25,"ad_rev":1106.57,"total_rev":1447.82,"iap_rpu":0.0134,"ad_rpu":0.0434,"total_rpu":0.0568,"d1":30.21,"d3":13.5,"d7":5.64,"lv10":12.18,"ltv7":0.0506,"ltv14":0.0681},{"country":"Brazil","os":"android","group":"default","tu":25437,"ltv7_users":24765,"iap_conv":0.2,"iap_rev":208.84,"ad_rev":1067.78,"total_rev":1276.61,"iap_rpu":0.0082,"ad_rpu":0.042,"total_rpu":0.0502,"d1":30.92,"d3":13.38,"d7":5.64,"lv10":11.57,"ltv7":0.0452,"ltv14":0.0467},{"country":"India","os":"android","group":"test_ems_cashier_trial","tu":76880,"ltv7_users":74382,"iap_conv":0.02,"iap_rev":67.47,"ad_rev":824.67,"total_rev":892.14,"iap_rpu":0.0009,"ad_rpu":0.0107,"total_rpu":0.0116,"d1":33.23,"d3":14.99,"d7":6.34,"lv10":19.84,"ltv7":0.0104,"ltv14":0.012},{"country":"India","os":"android","group":"default","tu":76195,"ltv7_users":73764,"iap_conv":0.05,"iap_rev":199.95,"ad_rev":793.48,"total_rev":993.43,"iap_rpu":0.0026,"ad_rpu":0.0104,"total_rpu":0.013,"d1":33.22,"d3":14.87,"d7":6.27,"lv10":18.77,"ltv7":0.0113,"ltv14":0.0151},{"country":"Indonesia","os":"android","group":"default","tu":33258,"ltv7_users":31231,"iap_conv":0.14,"iap_rev":205.8,"ad_rev":804.61,"total_rev":1010.41,"iap_rpu":0.0062,"ad_rpu":0.0242,"total_rpu":0.0304,"d1":40.01,"d3":18.28,"d7":7.81,"lv10":25.83,"ltv7":0.0279,"ltv14":0.0332},{"country":"Indonesia","os":"android","group":"test_ems_cashier_trial","tu":33207,"ltv7_users":31282,"iap_conv":0.11,"iap_rev":168.55,"ad_rev":799.2,"total_rev":967.76,"iap_rpu":0.0051,"ad_rpu":0.0241,"total_rpu":0.0291,"d1":39.52,"d3":17.99,"d7":7.4,"lv10":25.55,"ltv7":0.0261,"ltv14":0.0335},{"country":"Iraq","os":"android","group":"default","tu":33680,"ltv7_users":33283,"iap_conv":0.02,"iap_rev":30.87,"ad_rev":392.34,"total_rev":423.22,"iap_rpu":0.0009,"ad_rpu":0.0116,"total_rpu":0.0126,"d1":37.48,"d3":17.83,"d7":7.32,"lv10":13.62,"ltv7":0.0114,"ltv14":0.013},{"country":"Iraq","os":"android","group":"test_ems_cashier_trial","tu":33636,"ltv7_users":33189,"iap_conv":0.02,"iap_rev":68.75,"ad_rev":362.67,"total_rev":431.42,"iap_rpu":0.002,"ad_rpu":0.0108,"total_rpu":0.0128,"d1":37.36,"d3":18.27,"d7":7.35,"lv10":14.55,"ltv7":0.0112,"ltv14":0.012},{"country":"United States of America","os":"android","group":"test_ems_cashier_trial","tu":4793,"ltv7_users":4619,"iap_conv":1.88,"iap_rev":1444.03,"ad_rev":1750.93,"total_rev":3194.96,"iap_rpu":0.3013,"ad_rpu":0.3653,"total_rpu":0.6666,"d1":29.73,"d3":14.15,"d7":6.27,"lv10":12.85,"ltv7":0.5733,"ltv14":0.6797},{"country":"United States of America","os":"android","group":"default","tu":4735,"ltv7_users":4568,"iap_conv":1.44,"iap_rev":1570.46,"ad_rev":1826.9,"total_rev":3397.36,"iap_rpu":0.3317,"ad_rpu":0.3858,"total_rpu":0.7175,"d1":30.1,"d3":12.78,"d7":6.2,"lv10":13.12,"ltv7":0.638,"ltv14":0.6227}],"IA":[{"country":"Iraq","os":"ios","group":"test_intrusive_seg_purchaser","tu":4985,"ltv7_users":3869,"iap_conv":0.2,"iap_rev":59.8,"ad_rev":207.89,"total_rev":267.69,"iap_rpu":0.012,"ad_rpu":0.0417,"total_rpu":0.0537,"d1":39.77,"d3":22.69,"d7":12.61,"lv10":31.21,"ltv7":0.0397,"ltv14":0.0559},{"country":"Iraq","os":"ios","group":"test_intrusive_seg_engaged_free","tu":4914,"ltv7_users":3800,"iap_conv":0.33,"iap_rev":212.66,"ad_rev":212.8,"total_rev":425.46,"iap_rpu":0.0433,"ad_rpu":0.0433,"total_rpu":0.0866,"d1":41.18,"d3":24.68,"d7":13.35,"lv10":31.09,"ltv7":0.0612,"ltv14":0.0846},{"country":"Iraq","os":"ios","group":"default","tu":4763,"ltv7_users":3664,"iap_conv":0.23,"iap_rev":118.13,"ad_rev":220.94,"total_rev":339.06,"iap_rpu":0.0248,"ad_rpu":0.0464,"total_rpu":0.0712,"d1":40.46,"d3":22.32,"d7":13.71,"lv10":32.14,"ltv7":0.0593,"ltv14":0.0844},{"country":"Russia","os":"ios","group":"test_intrusive_seg_purchaser","tu":5962,"ltv7_users":4827,"iap_conv":0.17,"iap_rev":58.4,"ad_rev":1320.82,"total_rev":1379.21,"iap_rpu":0.0098,"ad_rpu":0.2215,"total_rpu":0.2313,"d1":40.63,"d3":21.84,"d7":11.87,"lv10":46.09,"ltv7":0.2013,"ltv14":0.2419},{"country":"Russia","os":"ios","group":"default","tu":5792,"ltv7_users":4722,"iap_conv":0.12,"iap_rev":66.36,"ad_rev":1279.79,"total_rev":1346.15,"iap_rpu":0.0115,"ad_rpu":0.221,"total_rpu":0.2324,"d1":40.66,"d3":22.51,"d7":11.61,"lv10":45.74,"ltv7":0.1897,"ltv14":0.2436},{"country":"Russia","os":"ios","group":"test_intrusive_seg_engaged_free","tu":5700,"ltv7_users":4636,"iap_conv":0.14,"iap_rev":51.82,"ad_rev":1192.69,"total_rev":1244.51,"iap_rpu":0.0091,"ad_rpu":0.2092,"total_rpu":0.2183,"d1":39.3,"d3":21.13,"d7":11.79,"lv10":45.53,"ltv7":0.1843,"ltv14":0.222},{"country":"Saudi Arabia","os":"ios","group":"test_intrusive_seg_purchaser","tu":6865,"ltv7_users":5161,"iap_conv":0.61,"iap_rev":373.14,"ad_rev":998.41,"total_rev":1371.55,"iap_rpu":0.0544,"ad_rpu":0.1454,"total_rpu":0.1998,"d1":32.61,"d3":16.3,"d7":8.79,"lv10":20.77,"ltv7":0.1712,"ltv14":0.165},{"country":"Saudi Arabia","os":"ios","group":"default","tu":6745,"ltv7_users":5078,"iap_conv":0.68,"iap_rev":501.21,"ad_rev":1023.82,"total_rev":1525.04,"iap_rpu":0.0743,"ad_rpu":0.1518,"total_rpu":0.2261,"d1":32.6,"d3":17.49,"d7":9.21,"lv10":21.16,"ltv7":0.2011,"ltv14":0.2185},{"country":"Saudi Arabia","os":"ios","group":"test_intrusive_seg_engaged_free","tu":6659,"ltv7_users":5027,"iap_conv":0.53,"iap_rev":284.44,"ad_rev":1039.25,"total_rev":1323.69,"iap_rpu":0.0427,"ad_rpu":0.1561,"total_rpu":0.1988,"d1":33.25,"d3":17.37,"d7":9.72,"lv10":22.8,"ltv7":0.1814,"ltv14":0.203},{"country":"T\u00fcrkiye","os":"ios","group":"default","tu":5496,"ltv7_users":4206,"iap_conv":1.35,"iap_rev":560.58,"ad_rev":730.38,"total_rev":1290.97,"iap_rpu":0.102,"ad_rpu":0.1329,"total_rpu":0.2349,"d1":37.29,"d3":21.72,"d7":12.53,"lv10":34.22,"ltv7":0.2272,"ltv14":0.2513},{"country":"T\u00fcrkiye","os":"ios","group":"test_intrusive_seg_purchaser","tu":5447,"ltv7_users":4209,"iap_conv":1.76,"iap_rev":1032.45,"ad_rev":778.33,"total_rev":1810.77,"iap_rpu":0.1895,"ad_rpu":0.1429,"total_rpu":0.3324,"d1":38.75,"d3":21.33,"d7":12.04,"lv10":34.7,"ltv7":0.2846,"ltv14":0.3571},{"country":"T\u00fcrkiye","os":"ios","group":"test_intrusive_seg_engaged_free","tu":5397,"ltv7_users":4199,"iap_conv":1.65,"iap_rev":851.09,"ad_rev":746.98,"total_rev":1598.07,"iap_rpu":0.1577,"ad_rpu":0.1384,"total_rpu":0.2961,"d1":38.55,"d3":22.79,"d7":12.21,"lv10":34.8,"ltv7":0.2932,"ltv14":0.386},{"country":"United States of America","os":"ios","group":"test_intrusive_seg_purchaser","tu":18553,"ltv7_users":14291,"iap_conv":5.48,"iap_rev":15825.5,"ad_rev":12814.29,"total_rev":28639.79,"iap_rpu":0.853,"ad_rpu":0.6907,"total_rpu":1.5437,"d1":33.37,"d3":19.05,"d7":12.82,"lv10":33.62,"ltv7":1.3841,"ltv14":1.8088},{"country":"United States of America","os":"ios","group":"default","tu":18492,"ltv7_users":14305,"iap_conv":5.23,"iap_rev":15061.3,"ad_rev":12362.63,"total_rev":27423.93,"iap_rpu":0.8145,"ad_rpu":0.6685,"total_rpu":1.483,"d1":32.73,"d3":19.05,"d7":12.62,"lv10":33.43,"ltv7":1.2965,"ltv14":1.7166},{"country":"United States of America","os":"ios","group":"test_intrusive_seg_engaged_free","tu":18449,"ltv7_users":14270,"iap_conv":5.1,"iap_rev":13303.38,"ad_rev":12777.52,"total_rev":26080.9,"iap_rpu":0.7211,"ad_rpu":0.6926,"total_rpu":1.4137,"d1":32.61,"d3":19.25,"d7":12.76,"lv10":33.1,"ltv7":1.2392,"ltv14":1.6998}]},"cann":{"HP":[{"test":"HP","name":"Manager's Season Pass (Pro + Elite)","group":"default","events":38,"buyers":38,"conv":0.01,"rev":622.42},{"test":"HP","name":"Starter Pack","group":"default","events":104,"buyers":104,"conv":0.03,"rev":575.25},{"test":"HP","name":"Remove Ads","group":"default","events":101,"buyers":101,"conv":0.03,"rev":573.65},{"test":"HP","name":"Premium Racks","group":"default","events":60,"buyers":23,"conv":0.01,"rev":331.43},{"test":"HP","name":"$2750 Cash Bundle","group":"default","events":22,"buyers":17,"conv":0.0,"rev":318.2},{"test":"HP","name":"500 Energy Bundle","group":"default","events":70,"buyers":48,"conv":0.01,"rev":306.64},{"test":"HP","name":"100 Energy Bundle","group":"default","events":219,"buyers":146,"conv":0.04,"rev":244.92},{"test":"HP","name":"Manager's Season Pass (Pro)","group":"default","events":44,"buyers":44,"conv":0.01,"rev":243.8},{"test":"HP","name":"Manager's Season Pass (Elite)","group":"default","events":14,"buyers":13,"conv":0.0,"rev":183.19},{"test":"HP","name":"VIP Rush Event","group":"default","events":22,"buyers":19,"conv":0.01,"rev":167.35},{"test":"HP","name":"1000 Energy Bundle V2","group":"default","events":14,"buyers":14,"conv":0.0,"rev":132.7},{"test":"HP","name":"$500 Cash Bundle V2","group":"default","events":25,"buyers":21,"conv":0.01,"rev":109.19},{"test":"HP","name":"Energy Rolling Offer Step 2","group":"default","events":93,"buyers":81,"conv":0.02,"rev":99.01},{"test":"HP","name":"$8000 Cash Bundle","group":"default","events":3,"buyers":3,"conv":0.0,"rev":93.36},{"test":"HP","name":"$1100 Cash Bundle","group":"default","events":10,"buyers":9,"conv":0.0,"rev":87.0},{"test":"HP","name":"Cash Rolling Offer Step 6","group":"default","events":25,"buyers":22,"conv":0.01,"rev":81.36},{"test":"HP","name":"2250 Energy Bundle","group":"default","events":4,"buyers":4,"conv":0.0,"rev":70.07},{"test":"HP","name":"$20000 Cash Bundle","group":"default","events":1,"buyers":1,"conv":0.0,"rev":55.7},{"test":"HP","name":"Energy Rolling Offer Step 26","group":"default","events":1,"buyers":1,"conv":0.0,"rev":49.99},{"test":"HP","name":"Cash Rolling Offer Step 10","group":"default","events":9,"buyers":8,"conv":0.0,"rev":49.96},{"test":"HP","name":"Cash Rolling Offer Step 18","group":"default","events":2,"buyers":2,"conv":0.0,"rev":41.37},{"test":"HP","name":"Cash Rolling Offer Step 22","group":"default","events":1,"buyers":1,"conv":0.0,"rev":34.99},{"test":"HP","name":"Winter Season Pass","group":"default","events":5,"buyers":5,"conv":0.0,"rev":33.01},{"test":"HP","name":"VIP Rush Event Discounted","group":"default","events":6,"buyers":6,"conv":0.0,"rev":31.72},{"test":"HP","name":"$100 Cash Bundle","group":"default","events":30,"buyers":23,"conv":0.01,"rev":31.43},{"test":"HP","name":"Energy Rolling Offer Step 14","group":"default","events":3,"buyers":3,"conv":0.0,"rev":30.67},{"test":"HP","name":"Summer Pass 2026","group":"default","events":2,"buyers":2,"conv":0.0,"rev":14.49},{"test":"HP","name":"Remove Ads","group":"test_hot_products_bonus_activated","events":103,"buyers":103,"conv":0.03,"rev":575.85},{"test":"HP","name":"Manager's Season Pass (Pro + Elite)","group":"test_hot_products_bonus_activated","events":30,"buyers":30,"conv":0.01,"rev":491.03},{"test":"HP","name":"Starter Pack","group":"test_hot_products_bonus_activated","events":70,"buyers":70,"conv":0.02,"rev":405.85},{"test":"HP","name":"100 Energy Bundle","group":"test_hot_products_bonus_activated","events":312,"buyers":197,"conv":0.06,"rev":337.21},{"test":"HP","name":"500 Energy Bundle","group":"test_hot_products_bonus_activated","events":71,"buyers":53,"conv":0.01,"rev":301.64},{"test":"HP","name":"1000 Energy Bundle V2","group":"test_hot_products_bonus_activated","events":27,"buyers":17,"conv":0.0,"rev":228.3},{"test":"HP","name":"Manager's Season Pass (Pro)","group":"test_hot_products_bonus_activated","events":41,"buyers":41,"conv":0.01,"rev":220.96},{"test":"HP","name":"Manager's Season Pass (Elite)","group":"test_hot_products_bonus_activated","events":13,"buyers":13,"conv":0.0,"rev":170.46},{"test":"HP","name":"$2750 Cash Bundle","group":"test_hot_products_bonus_activated","events":11,"buyers":7,"conv":0.0,"rev":147.64},{"test":"HP","name":"Premium Racks","group":"test_hot_products_bonus_activated","events":26,"buyers":15,"conv":0.0,"rev":143.64},{"test":"HP","name":"$1100 Cash Bundle","group":"test_hot_products_bonus_activated","events":17,"buyers":10,"conv":0.0,"rev":142.16},{"test":"HP","name":"$500 Cash Bundle V2","group":"test_hot_products_bonus_activated","events":27,"buyers":22,"conv":0.01,"rev":115.8},{"test":"HP","name":"2250 Energy Bundle","group":"test_hot_products_bonus_activated","events":7,"buyers":6,"conv":0.0,"rev":109.44},{"test":"HP","name":"Energy Rolling Offer Step 2","group":"test_hot_products_bonus_activated","events":91,"buyers":76,"conv":0.02,"rev":98.27},{"test":"HP","name":"VIP Rush Event","group":"test_hot_products_bonus_activated","events":13,"buyers":13,"conv":0.0,"rev":97.98},{"test":"HP","name":"$8000 Cash Bundle","group":"test_hot_products_bonus_activated","events":3,"buyers":3,"conv":0.0,"rev":91.06},{"test":"HP","name":"Cash Rolling Offer Step 6","group":"test_hot_products_bonus_activated","events":22,"buyers":20,"conv":0.01,"rev":70.63},{"test":"HP","name":"5000 Energy Bundle","group":"test_hot_products_bonus_activated","events":2,"buyers":2,"conv":0.0,"rev":70.58},{"test":"HP","name":"$20000 Cash Bundle","group":"test_hot_products_bonus_activated","events":1,"buyers":1,"conv":0.0,"rev":59.99},{"test":"HP","name":"$100 Cash Bundle","group":"test_hot_products_bonus_activated","events":31,"buyers":26,"conv":0.01,"rev":32.26},{"test":"HP","name":"Cash Rolling Offer Step 10","group":"test_hot_products_bonus_activated","events":6,"buyers":5,"conv":0.0,"rev":31.25},{"test":"HP","name":"VIP Rush Event Discounted","group":"test_hot_products_bonus_activated","events":5,"buyers":5,"conv":0.0,"rev":29.04},{"test":"HP","name":"Cash Rolling Offer Step 18","group":"test_hot_products_bonus_activated","events":1,"buyers":1,"conv":0.0,"rev":20.26},{"test":"HP","name":"Energy Rolling Offer Step 14","group":"test_hot_products_bonus_activated","events":2,"buyers":1,"conv":0.0,"rev":20.2},{"test":"HP","name":"VIP Employee Bundle","group":"test_hot_products_bonus_activated","events":1,"buyers":1,"conv":0.0,"rev":15.1},{"test":"HP","name":"Summer Pass 2026","group":"test_hot_products_bonus_activated","events":2,"buyers":2,"conv":0.0,"rev":13.04},{"test":"HP","name":"Winter Season Pass","group":"test_hot_products_bonus_activated","events":2,"buyers":2,"conv":0.0,"rev":12.64},{"test":"HP","name":"Season Bundle Canada Independence","group":"test_hot_products_bonus_activated","events":1,"buyers":1,"conv":0.0,"rev":5.03},{"test":"HP","name":"Season Bundle USA Independence","group":"test_hot_products_bonus_activated","events":1,"buyers":1,"conv":0.0,"rev":5.03}],"EM":[{"name":"Manager's Season Pass (Pro + Elite)","group":"default","buyers":49,"events":49,"conv":0.000119,"rev":807.1},{"name":"Remove Ads","group":"default","buyers":125,"events":125,"conv":0.000303,"rev":704.62},{"name":"Starter Pack","group":"default","buyers":105,"events":105,"conv":0.000254,"rev":601.71},{"name":"500 Energy Bundle","group":"default","buyers":92,"events":122,"conv":0.000223,"rev":538.19},{"name":"$2750 Cash Bundle","group":"default","buyers":17,"events":31,"conv":4.1e-05,"rev":433.21},{"name":"100 Energy Bundle","group":"default","buyers":249,"events":371,"conv":0.000603,"rev":400.46},{"name":"Manager's Season Pass (Elite)","group":"default","buyers":24,"events":24,"conv":5.8e-05,"rev":316.93},{"name":"1000 Energy Bundle V2","group":"default","buyers":28,"events":36,"conv":6.8e-05,"rev":309.08},{"name":"Manager's Season Pass (Pro)","group":"default","buyers":56,"events":56,"conv":0.000136,"rev":304.22},{"name":"$8000 Cash Bundle","group":"default","buyers":5,"events":10,"conv":1.2e-05,"rev":302.08},{"name":"$1100 Cash Bundle","group":"default","buyers":19,"events":33,"conv":4.6e-05,"rev":282.74},{"name":"Premium Racks","group":"default","buyers":17,"events":42,"conv":4.1e-05,"rev":235.54},{"name":"VIP Rush Event","group":"default","buyers":23,"events":26,"conv":5.6e-05,"rev":193.7},{"name":"Summer Pass 2026","group":"default","buyers":27,"events":27,"conv":6.5e-05,"rev":174.28},{"name":"$500 Cash Bundle V2","group":"default","buyers":25,"events":38,"conv":6.1e-05,"rev":158.44},{"name":"2250 Energy Bundle","group":"default","buyers":9,"events":9,"conv":2.2e-05,"rev":152.13},{"name":"5000 Energy Bundle","group":"default","buyers":4,"events":4,"conv":1e-05,"rev":144.49},{"name":"Energy Rolling Offer Step 2","group":"default","buyers":85,"events":97,"conv":0.000206,"rev":107.61},{"name":"Cash Rolling Offer Step 6","group":"default","buyers":24,"events":27,"conv":5.8e-05,"rev":87.75},{"name":"$20000 Cash Bundle","group":"default","buyers":1,"events":1,"conv":2e-06,"rev":74.59},{"name":"Cash Rolling Offer Step 10","group":"default","buyers":9,"events":10,"conv":2.2e-05,"rev":54.1},{"name":"$100 Cash Bundle","group":"default","buyers":31,"events":39,"conv":7.5e-05,"rev":41.45},{"name":"VIP Rush Event Discounted","group":"default","buyers":6,"events":7,"conv":1.4e-05,"rev":37.7},{"name":"Winter Season Pass","group":"default","buyers":4,"events":4,"conv":1e-05,"rev":26.51},{"name":"Season Bundle USA Independence","group":"default","buyers":4,"events":4,"conv":1e-05,"rev":21.12},{"name":"Energy Rolling Offer Step 14","group":"default","buyers":2,"events":2,"conv":5e-06,"rev":20.8},{"name":"Cash Rolling Offer Step 18","group":"default","buyers":1,"events":1,"conv":2e-06,"rev":20.22},{"name":"Season Bundle Canada Independence","group":"default","buyers":1,"events":1,"conv":2e-06,"rev":5.03},{"name":"Manager's Season Pass (Pro + Elite)","group":"test_ems_cashier_trial","buyers":49,"events":49,"conv":0.000118,"rev":799.81},{"name":"Remove Ads","group":"test_ems_cashier_trial","buyers":137,"events":137,"conv":0.000331,"rev":793.6},{"name":"Starter Pack","group":"test_ems_cashier_trial","buyers":104,"events":104,"conv":0.000252,"rev":580.87},{"name":"Premium Racks","group":"test_ems_cashier_trial","buyers":33,"events":79,"conv":8e-05,"rev":431.16},{"name":"Manager's Season Pass (Pro)","group":"test_ems_cashier_trial","buyers":75,"events":76,"conv":0.000181,"rev":402.13},{"name":"500 Energy Bundle","group":"test_ems_cashier_trial","buyers":60,"events":81,"conv":0.000145,"rev":367.04},{"name":"Summer Pass 2026","group":"test_ems_cashier_trial","buyers":50,"events":50,"conv":0.000121,"rev":324.24},{"name":"100 Energy Bundle","group":"test_ems_cashier_trial","buyers":189,"events":299,"conv":0.000457,"rev":323.96},{"name":"$2750 Cash Bundle","group":"test_ems_cashier_trial","buyers":12,"events":17,"conv":2.9e-05,"rev":239.86},{"name":"Manager's Season Pass (Elite)","group":"test_ems_cashier_trial","buyers":17,"events":17,"conv":4.1e-05,"rev":226.35},{"name":"VIP Rush Event","group":"test_ems_cashier_trial","buyers":23,"events":24,"conv":5.6e-05,"rev":180.95},{"name":"1000 Energy Bundle V2","group":"test_ems_cashier_trial","buyers":19,"events":20,"conv":4.6e-05,"rev":180.47},{"name":"$500 Cash Bundle V2","group":"test_ems_cashier_trial","buyers":28,"events":39,"conv":6.8e-05,"rev":175.43},{"name":"$1100 Cash Bundle","group":"test_ems_cashier_trial","buyers":18,"events":21,"conv":4.4e-05,"rev":174.46},{"name":"$20000 Cash Bundle","group":"test_ems_cashier_trial","buyers":2,"events":2,"conv":5e-06,"rev":124.91},{"name":"2250 Energy Bundle","group":"test_ems_cashier_trial","buyers":4,"events":6,"conv":1e-05,"rev":98.33},{"name":"Energy Rolling Offer Step 2","group":"test_ems_cashier_trial","buyers":75,"events":86,"conv":0.000181,"rev":91.51},{"name":"$8000 Cash Bundle","group":"test_ems_cashier_trial","buyers":3,"events":3,"conv":7e-06,"rev":88.07},{"name":"Cash Rolling Offer Step 6","group":"test_ems_cashier_trial","buyers":25,"events":27,"conv":6.1e-05,"rev":86.75},{"name":"$100 Cash Bundle","group":"test_ems_cashier_trial","buyers":29,"events":67,"conv":7e-05,"rev":72.7},{"name":"VIP Rush Event Discounted","group":"test_ems_cashier_trial","buyers":7,"events":7,"conv":1.7e-05,"rev":37.51},{"name":"Cash Rolling Offer Step 10","group":"test_ems_cashier_trial","buyers":6,"events":6,"conv":1.4e-05,"rev":31.79},{"name":"5000 Energy Bundle","group":"test_ems_cashier_trial","buyers":1,"events":1,"conv":2e-06,"rev":29.08},{"name":"Season Bundle USA Independence","group":"test_ems_cashier_trial","buyers":5,"events":5,"conv":1.2e-05,"rev":24.95},{"name":"Winter Season Pass","group":"test_ems_cashier_trial","buyers":3,"events":3,"conv":7e-06,"rev":19.84},{"name":"Energy Rolling Offer Step 14","group":"test_ems_cashier_trial","buyers":1,"events":1,"conv":2e-06,"rev":9.99}],"IA":[{"name":"Remove Ads All","group":"default","buyers":823,"events":823,"conv":0.006669,"rev":4774.87},{"name":"manager pass pro + elite","group":"default","buyers":252,"events":252,"conv":0.002042,"rev":4240.13},{"name":"Starter Pack","group":"default","buyers":396,"events":396,"conv":0.003209,"rev":2724.54},{"name":"1000 Energy Bundle V2","group":"default","buyers":205,"events":205,"conv":0.001661,"rev":2548.06},{"name":"500 Energy Bundle","group":"default","buyers":395,"events":395,"conv":0.003201,"rev":2467.85},{"name":"$2750 Cash Bundle","group":"default","buyers":106,"events":106,"conv":0.000859,"rev":2358.89},{"name":"Premium Racks","group":"default","buyers":204,"events":204,"conv":0.001653,"rev":2339.26},{"name":"$8000 Cash Bundle","group":"default","buyers":35,"events":35,"conv":0.000284,"rev":1861.2},{"name":"Manager Pass Pro","group":"default","buyers":312,"events":312,"conv":0.002528,"rev":1835.25},{"name":"Elite Manager Pass","group":"default","buyers":112,"events":112,"conv":0.000907,"rev":1519.2},{"name":"100 Energy Bundle","group":"default","buyers":796,"events":796,"conv":0.00645,"rev":1499.24},{"name":"$1100 Cash Bundle","group":"default","buyers":111,"events":111,"conv":0.000899,"rev":1376.34},{"name":"$20000 Cash Bundle","group":"default","buyers":17,"events":17,"conv":0.000138,"rev":1359.04},{"name":"VIP Rush Event","group":"default","buyers":141,"events":141,"conv":0.001143,"rev":1289.03},{"name":"Summer Pass 2026","group":"default","buyers":176,"events":176,"conv":0.001426,"rev":1216.15},{"name":"$500 Cash Bundle","group":"default","buyers":173,"events":173,"conv":0.001402,"rev":1068.61},{"name":"2250 Energy Bundle","group":"default","buyers":40,"events":40,"conv":0.000324,"rev":1008.05},{"name":"Rolling Offers 6","group":"default","buyers":230,"events":230,"conv":0.001864,"rev":893.91},{"name":"Rolling Offers 2","group":"default","buyers":619,"events":619,"conv":0.005016,"rev":875.49},{"name":"Rolling Offers 10","group":"default","buyers":95,"events":95,"conv":0.00077,"rev":623.74},{"name":"Rolling Offers 14","group":"default","buyers":34,"events":34,"conv":0.000276,"rev":437.81},{"name":"VIP Rush Event Discounted","group":"default","buyers":69,"events":69,"conv":0.000559,"rev":393.92},{"name":"5000 Energy Bundle","group":"default","buyers":7,"events":7,"conv":5.7e-05,"rev":323.54},{"name":"Rolling Offers 18","group":"default","buyers":11,"events":11,"conv":8.9e-05,"rev":251.13},{"name":"$100 Cash Bundle","group":"default","buyers":146,"events":146,"conv":0.001183,"rev":250.52},{"name":"Rolling Offers 22","group":"default","buyers":4,"events":4,"conv":3.2e-05,"rev":187.13},{"name":"10000 Energy Bundle","group":"default","buyers":2,"events":2,"conv":1.6e-05,"rev":150.17},{"name":"Independence Day Canada","group":"default","buyers":24,"events":24,"conv":0.000194,"rev":130.69},{"name":"Winter Pass 2025","group":"default","buyers":11,"events":11,"conv":8.9e-05,"rev":80.52},{"name":"Rolling Offers 26","group":"default","buyers":1,"events":1,"conv":8e-06,"rev":50.01},{"name":"Love pass 2025","group":"default","buyers":1,"events":1,"conv":8e-06,"rev":6.99},{"name":"Remove Ads All","group":"test_intrusive_seg_engaged_free","buyers":758,"events":758,"conv":0.006165,"rev":4370.95},{"name":"manager pass pro + elite","group":"test_intrusive_seg_engaged_free","buyers":205,"events":205,"conv":0.001667,"rev":3511.56},{"name":"1000 Energy Bundle V2","group":"test_intrusive_seg_engaged_free","buyers":189,"events":189,"conv":0.001537,"rev":2919.67},{"name":"Starter Pack","group":"test_intrusive_seg_engaged_free","buyers":383,"events":383,"conv":0.003115,"rev":2698.92},{"name":"500 Energy Bundle","group":"test_intrusive_seg_engaged_free","buyers":399,"events":399,"conv":0.003245,"rev":2495.25},{"name":"Manager Pass Pro","group":"test_intrusive_seg_engaged_free","buyers":354,"events":354,"conv":0.002879,"rev":2224.83},{"name":"Premium Racks","group":"test_intrusive_seg_engaged_free","buyers":190,"events":190,"conv":0.001545,"rev":2175.71},{"name":"$20000 Cash Bundle","group":"test_intrusive_seg_engaged_free","buyers":12,"events":12,"conv":9.8e-05,"rev":2141.44},{"name":"$2750 Cash Bundle","group":"test_intrusive_seg_engaged_free","buyers":98,"events":98,"conv":0.000797,"rev":1866.15},{"name":"VIP Rush Event","group":"test_intrusive_seg_engaged_free","buyers":162,"events":162,"conv":0.001318,"rev":1488.31},{"name":"100 Energy Bundle","group":"test_intrusive_seg_engaged_free","buyers":801,"events":801,"conv":0.006514,"rev":1465.28},{"name":"Summer Pass 2026","group":"test_intrusive_seg_engaged_free","buyers":209,"events":209,"conv":0.0017,"rev":1429.1},{"name":"Elite Manager Pass","group":"test_intrusive_seg_engaged_free","buyers":106,"events":106,"conv":0.000862,"rev":1410.03},{"name":"$8000 Cash Bundle","group":"test_intrusive_seg_engaged_free","buyers":29,"events":29,"conv":0.000236,"rev":1399.99},{"name":"$1100 Cash Bundle","group":"test_intrusive_seg_engaged_free","buyers":99,"events":99,"conv":0.000805,"rev":1126.22},{"name":"$500 Cash Bundle","group":"test_intrusive_seg_engaged_free","buyers":164,"events":164,"conv":0.001334,"rev":1025.83},{"name":"Rolling Offers 6","group":"test_intrusive_seg_engaged_free","buyers":218,"events":218,"conv":0.001773,"rev":923.14},{"name":"Rolling Offers 2","group":"test_intrusive_seg_engaged_free","buyers":590,"events":590,"conv":0.004798,"rev":878.15},{"name":"2250 Energy Bundle","group":"test_intrusive_seg_engaged_free","buyers":31,"events":31,"conv":0.000252,"rev":747.88},{"name":"Rolling Offers 10","group":"test_intrusive_seg_engaged_free","buyers":91,"events":91,"conv":0.00074,"rev":639.87},{"name":"Rolling Offers 18","group":"test_intrusive_seg_engaged_free","buyers":14,"events":14,"conv":0.000114,"rev":487.55},{"name":"Rolling Offers 14","group":"test_intrusive_seg_engaged_free","buyers":32,"events":32,"conv":0.00026,"rev":470.47},{"name":"Rolling Offers 22","group":"test_intrusive_seg_engaged_free","buyers":6,"events":6,"conv":4.9e-05,"rev":371.42},{"name":"Rolling Offers 26","group":"test_intrusive_seg_engaged_free","buyers":3,"events":3,"conv":2.4e-05,"rev":356.77},{"name":"5000 Energy Bundle","group":"test_intrusive_seg_engaged_free","buyers":8,"events":8,"conv":6.5e-05,"rev":301.29},{"name":"VIP Rush Event Discounted","group":"test_intrusive_seg_engaged_free","buyers":49,"events":49,"conv":0.000398,"rev":287.18},{"name":"$100 Cash Bundle","group":"test_intrusive_seg_engaged_free","buyers":153,"events":153,"conv":0.001244,"rev":262.94},{"name":"Winter Pass 2025","group":"test_intrusive_seg_engaged_free","buyers":10,"events":10,"conv":8.1e-05,"rev":167.24},{"name":"Independence Day Canada","group":"test_intrusive_seg_engaged_free","buyers":17,"events":17,"conv":0.000138,"rev":90.51},{"name":"10000 Energy Bundle","group":"test_intrusive_seg_engaged_free","buyers":1,"events":1,"conv":8e-06,"rev":55.68},{"name":"Remove Ads Weekly","group":"test_intrusive_seg_engaged_free","buyers":2,"events":2,"conv":1.6e-05,"rev":32.35},{"name":"Remove Ads All","group":"test_intrusive_seg_purchaser","buyers":822,"events":822,"conv":0.006623,"rev":4773.1},{"name":"manager pass pro + elite","group":"test_intrusive_seg_purchaser","buyers":208,"events":208,"conv":0.001676,"rev":3604.53},{"name":"1000 Energy Bundle V2","group":"test_intrusive_seg_purchaser","buyers":226,"events":226,"conv":0.001821,"rev":2684.08},{"name":"Starter Pack","group":"test_intrusive_seg_purchaser","buyers":379,"events":379,"conv":0.003054,"rev":2569.3},{"name":"500 Energy Bundle","group":"test_intrusive_seg_purchaser","buyers":410,"events":410,"conv":0.003303,"rev":2536.14},{"name":"$2750 Cash Bundle","group":"test_intrusive_seg_purchaser","buyers":112,"events":112,"conv":0.000902,"rev":2305.4},{"name":"$20000 Cash Bundle","group":"test_intrusive_seg_purchaser","buyers":22,"events":22,"conv":0.000177,"rev":2286.03},{"name":"Premium Racks","group":"test_intrusive_seg_purchaser","buyers":219,"events":219,"conv":0.001764,"rev":2170.59},{"name":"Manager Pass Pro","group":"test_intrusive_seg_purchaser","buyers":351,"events":351,"conv":0.002828,"rev":2003.87},{"name":"VIP Rush Event","group":"test_intrusive_seg_purchaser","buyers":175,"events":175,"conv":0.00141,"rev":1579.13},{"name":"100 Energy Bundle","group":"test_intrusive_seg_purchaser","buyers":855,"events":855,"conv":0.006888,"rev":1557.3},{"name":"Summer Pass 2026","group":"test_intrusive_seg_purchaser","buyers":222,"events":222,"conv":0.001789,"rev":1497.91},{"name":"Elite Manager Pass","group":"test_intrusive_seg_purchaser","buyers":104,"events":104,"conv":0.000838,"rev":1428.5},{"name":"$8000 Cash Bundle","group":"test_intrusive_seg_purchaser","buyers":34,"events":34,"conv":0.000274,"rev":1386.15},{"name":"$500 Cash Bundle","group":"test_intrusive_seg_purchaser","buyers":193,"events":193,"conv":0.001555,"rev":1246.37},{"name":"$1100 Cash Bundle","group":"test_intrusive_seg_purchaser","buyers":88,"events":88,"conv":0.000709,"rev":1077.89},{"name":"Rolling Offers 6","group":"test_intrusive_seg_purchaser","buyers":209,"events":209,"conv":0.001684,"rev":848.27},{"name":"Rolling Offers 2","group":"test_intrusive_seg_purchaser","buyers":596,"events":596,"conv":0.004802,"rev":842.01},{"name":"2250 Energy Bundle","group":"test_intrusive_seg_purchaser","buyers":35,"events":35,"conv":0.000282,"rev":712.48},{"name":"Rolling Offers 10","group":"test_intrusive_seg_purchaser","buyers":80,"events":80,"conv":0.000644,"rev":531.03},{"name":"VIP Rush Event Discounted","group":"test_intrusive_seg_purchaser","buyers":77,"events":77,"conv":0.00062,"rev":450.66},{"name":"10000 Energy Bundle","group":"test_intrusive_seg_purchaser","buyers":5,"events":5,"conv":4e-05,"rev":375.11},{"name":"5000 Energy Bundle","group":"test_intrusive_seg_purchaser","buyers":10,"events":10,"conv":8.1e-05,"rev":329.28},{"name":"Rolling Offers 14","group":"test_intrusive_seg_purchaser","buyers":24,"events":24,"conv":0.000193,"rev":273.93},{"name":"$100 Cash Bundle","group":"test_intrusive_seg_purchaser","buyers":146,"events":146,"conv":0.001176,"rev":230.26},{"name":"Rolling Offers 18","group":"test_intrusive_seg_purchaser","buyers":7,"events":7,"conv":5.6e-05,"rev":215.19},{"name":"Rolling Offers 22","group":"test_intrusive_seg_purchaser","buyers":3,"events":3,"conv":2.4e-05,"rev":142.57},{"name":"Independence Day Canada","group":"test_intrusive_seg_purchaser","buyers":23,"events":23,"conv":0.000185,"rev":132.18},{"name":"Winter Pass 2025","group":"test_intrusive_seg_purchaser","buyers":15,"events":15,"conv":0.000121,"rev":111.45},{"name":"Remove Ads Weekly","group":"test_intrusive_seg_purchaser","buyers":2,"events":2,"conv":1.6e-05,"rev":35.96}]},"overall":{"HP":{"android":{"default":{"tu":356816,"ltv7u":170254,"iap_conv":0.12,"iap_rev":4627.32,"ad_rev":8846.59,"total_rev":13473.91,"iap_rpu":0.013,"ad_rpu":0.0248,"total_rpu":0.0378,"d1":33.25,"d3":14.78,"d7":6.15,"lv10":14.06,"ltv7":0.0429},"test":{"tu":355364,"ltv7u":169579,"iap_conv":0.12,"iap_rev":4074.29,"ad_rev":9328.84,"total_rev":13403.13,"iap_rpu":0.0115,"ad_rpu":0.0263,"total_rpu":0.0377,"d1":33.62,"d3":15.16,"d7":6.23,"lv10":13.81,"ltv7":0.0412}}},"EM":{"android":{"default":{"tu":412699,"ltv7_users":401375,"iap_conv":0.14,"arppu":11.7542,"iap_rpu":0.0159,"ad_rpu":0.0308,"total_rpu":0.0467,"iap_rev":6582.34,"ad_rev":12704.33,"total_rev":19286.68,"d1":35.48,"d3":16.37,"d7":7.05,"lv10":18.12,"ltv7":0.0419,"ltv14":0.0466},"test":{"tu":413435,"ltv7_users":402192,"iap_conv":0.13,"arppu":11.3286,"iap_rpu":0.0144,"ad_rpu":0.0317,"total_rpu":0.0461,"iap_rev":5936.19,"ad_rev":13106.84,"total_rev":19043.03,"d1":35.35,"d3":16.46,"d7":7.08,"lv10":19.0,"ltv7":0.0405,"ltv14":0.0465}}},"IA":{"ios":{"default":{"tu":123413,"ltv7_users":96219,"iap_conv":2.3,"iap_rpu":0.3144,"ad_rpu":0.2499,"total_rpu":0.5643,"iap_rev":38802.41,"ad_rev":30838.62,"total_rev":69641.02,"d1":37.64,"d3":21.99,"d7":13.4,"lv10":38.65,"ltv7":0.5054,"ltv14":0.6539,"arppu":13.6821},"ef":{"tu":122958,"ltv7_users":96043,"iap_conv":2.24,"iap_rpu":0.3089,"ad_rpu":0.2505,"total_rpu":0.5594,"iap_rev":37978.27,"ad_rev":30799.81,"total_rev":68778.08,"d1":37.6,"d3":22.2,"d7":13.43,"lv10":38.96,"ltv7":0.5022,"ltv14":0.6816,"arppu":13.7652},"pu":{"tu":124120,"ltv7_users":96725,"iap_conv":2.37,"iap_rpu":0.3089,"ad_rpu":0.25,"total_rpu":0.5589,"iap_rev":38341.99,"ad_rev":31026.51,"total_rev":69368.5,"d1":37.55,"d3":21.75,"d7":13.4,"lv10":38.79,"ltv7":0.4999,"ltv14":0.651,"arppu":13.0415}}}},"sample":{"HP":{"android":{"req":12605,"ctrl":344175,"test":342736,"mde":"5%","primary":"d1_retained","sufficient":true}},"EM":{"android":{"req":11416,"ctrl":412692,"test":413427,"mde":"5%","primary":"d1_retained","sufficient":true}},"IA":{"ios":{"req":66924,"ctrl":123413,"test":123539,"mde":"5%","primary":"ad_revenue","sufficient":true}}},"stats":{"HP":{"bonus":{"android":{"ad_revenue":{"uplift":"+6.05%","p":"0.141231","ci":"$-0.000498 to $0.003498","sig":false,"dir":"Increasing","ctrl_mean":"$0.024800","test_mean":"$0.026300"},"iap_revenue":{"uplift":"-11.54%","p":"0.347525","ci":"$-0.004630 to $0.001630","sig":false,"dir":"Decreasing","ctrl_mean":"$0.013000","test_mean":"$0.011500"},"total_revenue":{"uplift":"-0.26%","p":"0.959648","ci":"$-0.003974 to $0.003774","sig":false,"dir":"Decreasing","ctrl_mean":"$0.037800","test_mean":"$0.037700"},"ltv_7":{"uplift":"-3.96%","p":"0.542939","ci":"$-0.007177 to $0.003777","sig":false,"dir":"Decreasing","ctrl_mean":"$0.042900","test_mean":"$0.041200"},"iap_conversion":{"uplift":"+0.00%","p":"1.000000","ci":"-0.0161% to 0.0161%","sig":false,"dir":"No Change","ctrl_mean":"0.1200%","test_mean":"0.1200%"},"d1_retained":{"uplift":"+1.11%","p":"0.001153","ci":"0.1469% to 0.5931%","sig":true,"dir":"Increasing","ctrl_mean":"33.2500%","test_mean":"33.6200%"},"d3_retained":{"uplift":"+2.57%","p":"9.4532e-05","ci":"0.1892% to 0.5708%","sig":true,"dir":"Increasing","ctrl_mean":"14.7800%","test_mean":"15.1600%"},"d7_retained":{"uplift":"+1.30%","p":"0.381267","ci":"-0.0991% to 0.2591%","sig":false,"dir":"Increasing","ctrl_mean":"6.1500%","test_mean":"6.2300%"},"level_10_completion":{"uplift":"-1.78%","p":"0.002315","ci":"-0.4108% to -0.0892%","sig":true,"dir":"Decreasing","ctrl_mean":"14.0600%","test_mean":"13.8100%"}}}},"EM":{"test":{"android":{"ad_revenue":{"uplift":"+2.92%","p":"0.4733","ci":"$-0.001560 to $0.003360","sig":false,"dir":"Increasing","ctrl_mean":"$0.0308","test_mean":"$0.031700"},"iap_revenue":{"uplift":"-9.43%","p":"0.4182","ci":"$-0.005132 to $0.002132","sig":false,"dir":"Decreasing","ctrl_mean":"$0.0159","test_mean":"$0.014400"},"total_revenue":{"uplift":"-1.28%","p":"0.7972","ci":"$-0.005177 to $0.003977","sig":false,"dir":"Decreasing","ctrl_mean":"$0.0467","test_mean":"$0.046100"},"ltv_7":{"uplift":"-3.34%","p":"0.4870","ci":"$-0.005347 to $0.002547","sig":false,"dir":"Decreasing","ctrl_mean":"$0.0419","test_mean":"$0.040500"},"ltv_14":{"uplift":"-0.21%","p":"0.9725","ci":"$-0.005782 to $0.005582","sig":false,"dir":"Decreasing","ctrl_mean":"$0.0466","test_mean":"$0.046500"},"iap_conversion":{"uplift":"-7.14%","p":"0.2161","ci":"-0.0258% to 0.0058%","sig":false,"dir":"Decreasing","ctrl_mean":"0.1400%","test_mean":"0.1300%"},"d1_retained":{"uplift":"-0.37%","p":"0.2167","ci":"-0.3362% to 0.0762%","sig":false,"dir":"Decreasing","ctrl_mean":"35.4800%","test_mean":"35.3500%","primary":true},"d3_retained":{"uplift":"+0.55%","p":"0.2696","ci":"-0.0698% to 0.2498%","sig":false,"dir":"Increasing","ctrl_mean":"16.3700%","test_mean":"16.4600%"},"d7_retained":{"uplift":"+0.43%","p":"0.6158","ci":"-0.0872% to 0.1472%","sig":false,"dir":"Increasing","ctrl_mean":"7.0500%","test_mean":"7.0800%"},"level_10_completion":{"uplift":"+4.86%","p":"0.0000","ci":"0.7124% to 1.0476%","sig":true,"dir":"Increasing","ctrl_mean":"18.1200%","test_mean":"19.0000%"}}}},"IA":{"ef":{"ios":{"ad_revenue":{"uplift":"+0.24%","p":"0.8672","ci":"$-0.006435 to $0.007635","sig":false,"dir":"Increasing","ctrl_mean":"$0.2499","test_mean":"$0.2505","primary":true},"iap_revenue":{"uplift":"-1.75%","p":"0.7778","ci":"$-0.043705 to $0.032705","sig":false,"dir":"Decreasing","ctrl_mean":"$0.3144","test_mean":"$0.3089"},"total_revenue":{"uplift":"-0.87%","p":"0.8134","ci":"$-0.045588 to $0.035788","sig":false,"dir":"Decreasing","ctrl_mean":"$0.5643","test_mean":"$0.5594"},"ltv_7":{"uplift":"-0.63%","p":"0.8775","ci":"$-0.043905 to $0.037505","sig":false,"dir":"Decreasing","ctrl_mean":"$0.5054","test_mean":"$0.5022"},"ltv_14":{"uplift":"+4.24%","p":"0.4250","ci":"$-0.040353 to $0.095753","sig":false,"dir":"Increasing","ctrl_mean":"$0.6539","test_mean":"$0.6816"},"iap_conversion":{"uplift":"-2.61%","p":"0.3176","ci":"-0.1777% to 0.0577%","sig":false,"dir":"Decreasing","ctrl_mean":"2.3000%","test_mean":"2.2400%"},"d1_retained":{"uplift":"-0.11%","p":"0.8381","ci":"-0.4236% to 0.3436%","sig":false,"dir":"Decreasing","ctrl_mean":"37.6400%","test_mean":"37.6000%"},"d3_retained":{"uplift":"+0.95%","p":"0.2334","ci":"-0.1354% to 0.5554%","sig":false,"dir":"Increasing","ctrl_mean":"21.9900%","test_mean":"22.2000%"},"d7_retained":{"uplift":"+0.22%","p":"0.8511","ci":"-0.2833% to 0.3433%","sig":false,"dir":"Increasing","ctrl_mean":"13.4000%","test_mean":"13.4300%"},"level_10_completion":{"uplift":"+0.80%","p":"0.1144","ci":"-0.0748% to 0.6948%","sig":false,"dir":"Increasing","ctrl_mean":"38.6500%","test_mean":"38.9600%"},"arppu":{"uplift":"+0.61%","p":"0.9153","ci":"$-1.4478 to $1.6140","sig":false,"dir":"Increasing","ctrl_mean":"$13.6821","test_mean":"$13.7652"}}},"pu":{"ios":{"ad_revenue":{"uplift":"+0.04%","p":"0.9774","ci":"$-0.006823 to $0.007023","sig":false,"dir":"Increasing","ctrl_mean":"$0.2499","test_mean":"$0.2500","primary":true},"iap_revenue":{"uplift":"-1.75%","p":"0.7418","ci":"$-0.038217 to $0.027217","sig":false,"dir":"Decreasing","ctrl_mean":"$0.3144","test_mean":"$0.3089"},"total_revenue":{"uplift":"-0.96%","p":"0.7654","ci":"$-0.040871 to $0.030071","sig":false,"dir":"Decreasing","ctrl_mean":"$0.5643","test_mean":"$0.5589"},"ltv_7":{"uplift":"-1.09%","p":"0.7656","ci":"$-0.041652 to $0.030652","sig":false,"dir":"Decreasing","ctrl_mean":"$0.5054","test_mean":"$0.4999"},"ltv_14":{"uplift":"-0.44%","p":"0.9206","ci":"$-0.059940 to $0.054140","sig":false,"dir":"Decreasing","ctrl_mean":"$0.6539","test_mean":"$0.6510"},"iap_conversion":{"uplift":"+3.04%","p":"0.2488","ci":"-0.0490% to 0.1890%","sig":false,"dir":"Increasing","ctrl_mean":"2.3000%","test_mean":"2.3700%"},"d1_retained":{"uplift":"-0.24%","p":"0.6449","ci":"-0.4727% to 0.2927%","sig":false,"dir":"Decreasing","ctrl_mean":"37.6400%","test_mean":"37.5500%"},"d3_retained":{"uplift":"-1.09%","p":"0.1708","ci":"-0.5834% to 0.1034%","sig":false,"dir":"Decreasing","ctrl_mean":"21.9900%","test_mean":"21.7500%"},"d7_retained":{"uplift":"+0.00%","p":"1.0000","ci":"-0.3124% to 0.3124%","sig":false,"dir":"No Change","ctrl_mean":"13.4000%","test_mean":"13.4000%"},"level_10_completion":{"uplift":"+0.36%","p":"0.4746","ci":"-0.2438% to 0.5238%","sig":false,"dir":"Increasing","ctrl_mean":"38.6500%","test_mean":"38.7900%"},"arppu":{"uplift":"-4.68%","p":"0.3060","ci":"$-1.8671 to $0.5859","sig":false,"dir":"Decreasing","ctrl_mean":"$13.6821","test_mean":"$13.0415"}}}}},"ltv_trend_overall":{"HP":null,"EM":{"android":{"days":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14],"ctrl":[0.017,0.0268,0.0318,0.0354,0.0378,0.04,0.0419,0.043,0.0438,0.0456,0.0449,0.0459,0.0476,0.0466,0.0477],"groups":{"test_ems_cashier_trial":[0.0164,0.0257,0.031,0.0342,0.0366,0.0388,0.0405,0.0421,0.0442,0.0438,0.0439,0.0459,0.0469,0.0465,0.0488]},"labels":{"test_ems_cashier_trial":"EMS Cashier Trial"}}},"IA":{"ios":{"days":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14],"ctrl":[0.1931,0.2947,0.3544,0.3962,0.4353,0.4757,0.5054,0.5333,0.5469,0.5587,0.5856,0.6055,0.6245,0.6539,0.6801],"groups":{"test_intrusive_seg_engaged_free":[0.186,0.2914,0.3547,0.4026,0.4344,0.4664,0.5022,0.5268,0.5499,0.5725,0.5976,0.625,0.6555,0.6816,0.6971],"test_intrusive_seg_purchaser":[0.1943,0.2971,0.3569,0.4024,0.4363,0.4715,0.4999,0.5216,0.5423,0.5566,0.5756,0.598,0.6293,0.651,0.6771]},"labels":{"test_intrusive_seg_engaged_free":"Engaged Free","test_intrusive_seg_purchaser":"Purchaser"}}}},"ltv_trend_country":{"Iraq":{"days":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14],"ctrl":[0.0043,0.0071,0.0085,0.0099,0.0105,0.011,0.0114,0.0117,0.0119,0.0121,0.0123,0.0123,0.0124,0.0125,0.0125],"groups":{"test_ems_cashier_trial":[0.004,0.0069,0.009,0.0098,0.0104,0.0109,0.0112,0.0115,0.0117,0.0124,0.0125,0.0126,0.0127,0.0127,0.0128]},"labels":{"test_ems_cashier_trial":"EMS Cashier Trial"}},"Russia":{"days":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14],"ctrl":[0.0714,0.1164,0.1429,0.1587,0.1699,0.1791,0.1877,0.1945,0.2028,0.2071,0.2105,0.2146,0.2179,0.2207,0.2229],"groups":{"test_intrusive_seg_engaged_free":[0.0729,0.1113,0.1354,0.1495,0.16,0.1698,0.1776,0.1841,0.1891,0.1929,0.1962,0.1994,0.2022,0.2048,0.2073],"test_intrusive_seg_purchaser":[0.0763,0.1209,0.1457,0.1633,0.1753,0.1847,0.1927,0.1989,0.2037,0.2086,0.2121,0.216,0.2188,0.221,0.223]},"labels":{"test_intrusive_seg_engaged_free":"Engaged Free","test_intrusive_seg_purchaser":"Purchaser"}},"Saudi Arabia":{"days":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14],"ctrl":[0.094,0.1296,0.1538,0.167,0.1774,0.1836,0.189,0.1924,0.1953,0.1984,0.201,0.2032,0.2068,0.2102,0.2121],"groups":{"test_intrusive_seg_engaged_free":[0.0803,0.1152,0.1328,0.1439,0.1541,0.1624,0.1686,0.1733,0.1785,0.1836,0.186,0.1881,0.1903,0.1921,0.1935],"test_intrusive_seg_purchaser":[0.0727,0.1099,0.135,0.1488,0.158,0.1658,0.1739,0.178,0.1823,0.1843,0.1864,0.1878,0.1893,0.1907,0.1917]},"labels":{"test_intrusive_seg_engaged_free":"Engaged Free","test_intrusive_seg_purchaser":"Purchaser"}},"T\u00fcrkiye":{"days":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14],"ctrl":[0.075,0.1202,0.1481,0.1676,0.1852,0.198,0.2085,0.2125,0.2168,0.2192,0.221,0.2229,0.2244,0.2256,0.2278],"groups":{"test_intrusive_seg_engaged_free":[0.126,0.1921,0.2151,0.2324,0.2453,0.2568,0.264,0.2677,0.2704,0.275,0.2772,0.2831,0.2851,0.2881,0.2897],"test_intrusive_seg_purchaser":[0.1312,0.2087,0.2418,0.2541,0.2622,0.2769,0.2871,0.2912,0.2952,0.2988,0.3014,0.3047,0.3083,0.3172,0.3198]},"labels":{"test_intrusive_seg_engaged_free":"Engaged Free","test_intrusive_seg_purchaser":"Purchaser"}},"United States of America":{"days":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14],"ctrl":[0.2675,0.3825,0.4507,0.5107,0.5532,0.5918,0.6301,0.6694,0.6782,0.6884,0.6942,0.7014,0.7084,0.7119,0.7149],"groups":{"test_ems_cashier_trial":[0.2726,0.3866,0.4439,0.4798,0.5116,0.5478,0.565,0.5949,0.6185,0.6309,0.6431,0.6465,0.6498,0.657,0.6589]},"labels":{"test_ems_cashier_trial":"EMS Cashier Trial"}},"Brazil":{"days":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14],"ctrl":[0.0189,0.0298,0.0352,0.0388,0.0415,0.0438,0.0451,0.0469,0.0479,0.0486,0.049,0.0494,0.0497,0.05,0.0501],"groups":{"test_ems_cashier_trial":[0.0206,0.0333,0.0397,0.0434,0.0467,0.0486,0.0505,0.0518,0.0531,0.0536,0.0546,0.0549,0.0554,0.0561,0.0564]},"labels":{"test_ems_cashier_trial":"EMS Cashier Trial"}},"India":{"days":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14],"ctrl":[0.0037,0.0069,0.0086,0.0094,0.0101,0.0108,0.0113,0.0116,0.0122,0.0125,0.0126,0.0127,0.0128,0.0128,0.0129],"groups":{"test_ems_cashier_trial":[0.0039,0.0067,0.008,0.0088,0.0095,0.01,0.0104,0.0107,0.0109,0.0111,0.0112,0.0114,0.0114,0.0115,0.0116]},"labels":{"test_ems_cashier_trial":"EMS Cashier Trial"}},"Indonesia":{"days":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14],"ctrl":[0.0117,0.019,0.0221,0.0244,0.0259,0.0271,0.0278,0.0284,0.029,0.0294,0.0296,0.0299,0.0301,0.0302,0.0303],"groups":{"test_ems_cashier_trial":[0.0111,0.017,0.0198,0.0219,0.0234,0.0248,0.0258,0.0264,0.0269,0.0272,0.0276,0.0286,0.0289,0.029,0.0291]},"labels":{"test_ems_cashier_trial":"EMS Cashier Trial"}}}};
+
+/* ══ REPORT CONFIG ══════════════════════════════════════════════════ */
+var REPORT_CFG = {
+  HP: {
+    test:'HP', os:'android', platform_label:'Android',
+    ctrl:'default',
+    variants:[{key:'test',group:'test_hot_products_bonus_activated',label:'Hot Products Bonus'}],
+    countries:['Brazil','India','Indonesia','Iraq','United States of America'],
+    primary:'d1_retained', primary_label:'D1 Retention', mde:'5%',
+    verdict_cls:'noroll',
+    verdict_text:'⛔ DO NOT ROLL OUT',
+    verdict_note:'LTV-7 is down 3.96% ($0.0429 → $0.0412, p=0.543) — directionally negative with a fully sufficient sample (344k+ users/group vs 12,605 required). Although D1 retention is significantly up (+1.11%, p=0.001) and D3 up (+2.57%, p<0.001), LTV-7 declining is the stronger long-term signal. Retention gains that do not translate into value are insufficient to justify rollout. Do not roll out.',
+    cann_insight:'<b>Hot Products (Android):</b> Manager’s Season Pass (Pro+Elite) leads default. Starter Pack and Remove Ads are broadly stable. Test group introduces several new placements.',
+    stat_panels:[{key:'test',label:'Hot Products Bonus',panel:'vp-v1'}],
+    stat_key:'bonus',
+    has_ltv_trend: false,
+    has_ltv14: false,
+    has_arppu: false,
+  },
+  EM: {
+    test:'EM', os:'android', platform_label:'Android',
+    ctrl:'default',
+    variants:[{key:'test',group:'test_ems_cashier_trial',label:'EMS Cashier Trial'}],
+    countries:['Brazil','India','Indonesia','Iraq','United States of America'],
+    primary:'d1_retained', primary_label:'D1 Retention', mde:'5%',
+    verdict_cls:'noroll',
+    verdict_text:'⛔ DO NOT ROLL OUT — Stop the Test',
+    verdict_note:'Sample size is fully sufficient (412k+ users/group vs 11,416 required). LTV-7 is down 3.3% and ARPPU is down 3.6% — both directionally negative. No meaningful positive movement in any other metric. Primary D1 retention null (−0.37%, p=0.217). Stop the test.',
+    cann_insight:'<b>Employee Management:</b> Manager’s Season Pass (Pro+Elite) leads default. No strong cannibalization signal.',
+    stat_panels:[{key:'test',label:'EMS Cashier Trial',panel:'vp-v1'}],
+    stat_key:'test',
+    has_ltv_trend: true,
+  },
+  IA: {
+    test:'IA', os:'ios', platform_label:'iOS',
+    ctrl:'default',
+    variants:[
+      {key:'ef',group:'test_intrusive_seg_engaged_free',label:'Engaged Free'},
+      {key:'pu',group:'test_intrusive_seg_purchaser',label:'Purchaser'}
+    ],
+    countries:['Iraq','Russia','Saudi Arabia','Türkiye','United States of America'],
+    primary:'ad_revenue', primary_label:'Ad Revenue', mde:'5%',
+    verdict_cls:'noroll',
+    verdict_text:'⛔ DO NOT ROLL OUT — Turn Off Test',
+    verdict_note:'Sample size is fully sufficient (107% powered). With enough data and still no significant results, the conclusion is clear: the test has no meaningful effect. The +4.24% LTV-14 uplift for Engaged Free is directionally interesting but not statistically significant (p=0.425). Turn off the test.',
+    cann_insight:'<b>Intrusive Ads (iOS):</b> Remove Ads All dominates all groups. No strong cannibalization signal — variant groups broadly tracking default.',
+    stat_panels:[{key:'ef',label:'Engaged Free',panel:'vp-v1'},{key:'pu',label:'Purchaser',panel:'vp-v2'}],
+    stat_key:'ef',
+    has_ltv_trend: true,
+  },
+};
+
+var ACTIVE = 'HP';
+var GROUP_COLORS = ['#1A1611','#0F766E','#B45309'];
+var PIE_COLORS = ['#0F766E','#E05C2A','#3B82F6','#B45309','#9333EA','#16A34A','#DB2777','#0891B2','#D97706','#4F46E5','#EA580C','#059669','#C026D3','#65A30D','#BE123C','#2563EB','#CA8A04','#7C3AED','#15803D','#F59E0B','#0284C7','#DC2626','#84CC16','#A16207','#6D28D9'];
+
+var METRIC_ORDER = ['ad_revenue','iap_revenue','total_revenue','ltv_7','ltv_14','arppu','iap_conversion','d1_retained','d3_retained','d7_retained','level_10_completion'];
+var METRIC_LABEL = {
+  ad_revenue:'Ad Revenue/User',iap_revenue:'IAP Revenue/User',total_revenue:'Total Revenue/User',
+  ltv_7:'LTV-7',ltv_14:'LTV-14',arppu:'ARPPU',iap_conversion:'IAP Conversion',
+  d1_retained:'D1 Retention',d3_retained:'D3 Retention',d7_retained:'D7 Retention',
+  level_10_completion:'Level 10 Completion'
+};
+var METRIC_DELTA_TYPE = {
+  ad_revenue:'rel',iap_revenue:'rel',total_revenue:'rel',ltv_7:'rel',ltv_14:'rel',arppu:'rel',
+  iap_conversion:'pct',d1_retained:'pct',d3_retained:'pct',d7_retained:'pct',level_10_completion:'pct'
+};
+
+/* ── state ────────────────────────────────────────────────────────── */
+var state = {country:new Set(), variant:null};
+var charts = {};
+var CANN = null;
+var cannMetric = 'conv';
+var cannPieGroup = null;
+
+/* ── config helpers ───────────────────────────────────────────────── */
+function cfg(){return REPORT_CFG[ACTIVE];}
+function getVariants(){return cfg().variants;}
+function getCountries(){return cfg().countries;}
+function getTestKey(vkey){var v=cfg().variants.find(function(v){return v.key===vkey;});return v?v.group:vkey;}
+
+/* ── formatting ───────────────────────────────────────────────────── */
+function fmtInt(v){return Math.round(v).toLocaleString('en-US');}
+function fmtUsd4(v){return '$'+v.toFixed(4);}
+function fmtUsd2(v){return '$'+v.toFixed(2);}
+function el(id){return document.getElementById(id);}
+function pctDelta(t,c){return c!==0?(t-c)/c*100:0;}
+function absDiff(t,c){return t-c;}
+function fmtDelta(diff,type){
+  if(type==='pct'){var r=parseFloat(diff.toFixed(2));if(r===0)return '0 pp';return (r>0?'+':'')+r.toFixed(2)+' pp';}
+  var r=parseFloat(diff.toFixed(1));if(r===0)return '0% vs ctl';return (r>0?'+':'')+r.toFixed(1)+'% vs ctl';
+}
+
+/* ── aggregation ──────────────────────────────────────────────────── */
+function rowsFor(group){
+  var c=cfg();
+  var rows=DATA.country[c.test].filter(function(r){return r.group===group&&r.os===c.os;});
+  if(state.country.size>0) rows=rows.filter(function(r){return state.country.has(r.country);});
+  return rows;
+}
+function aggregate(rows){
+  var tu=rows.reduce(function(a,r){return a+r.tu;},0);
+  if(!tu) return null;
+  function w(k){return rows.reduce(function(a,r){return a+(r[k]!=null?r[k]*r.tu:0);},0)/tu;}
+  return {tu:tu,iap_conv:w('iap_conv'),iap_rpu:w('iap_rpu'),ad_rpu:w('ad_rpu'),
+    total_rpu:w('total_rpu'),d1:w('d1'),d3:w('d3'),d7:w('d7'),lv10:w('lv10'),
+    ltv7:w('ltv7'),ltv14:w('ltv14')||0,arppu:w('arppu')||0};
+}
+function getOverall(vkey){
+  var c=cfg();
+  // HP: always aggregate from country rows (matches its original standalone report)
+  if(state.country.size>0 || c.use_country_agg){
+    if(vkey==='default') return aggregate(rowsFor(c.ctrl));
+    var v=c.variants.find(function(v){return v.key===vkey;});
+    return v?aggregate(rowsFor(v.group)):null;
+  }
+  var ov=DATA.overall[c.test][c.os];
+  if(!ov) return null;
+  if(vkey==='default') return ov.default||ov;
+  var v=c.variants.find(function(v){return v.key===vkey;});
+  return (v&&ov[v.group])||ov[vkey]||ov.test||null;
+}
+
+/* ── KPI card ─────────────────────────────────────────────────────── */
+function kpiCard(label,value,sub,diff,dtype){
+  var dh='';
+  if(diff!==undefined&&diff!==null&&dtype){
+    var col=diff>0?'var(--economy)':diff<0?'#B91C1C':'var(--ink-3)';
+    dh='<span style="color:'+col+'">'+fmtDelta(diff,dtype)+'</span>';
+  }
+  return '<div class="kpi"><div class="kpi-label">'+label+'</div>'+
+    '<div class="kpi-value small">'+value+'</div>'+
+    '<div class="kpi-sub">'+(sub||'')+dh+'</div></div>';
+}
+
+/* ── main render ──────────────────────────────────────────────────── */
+function render(){
+  var c=cfg();
+  var ctrl=getOverall('default');
+  var activeVariants=getVariants().filter(function(v){return !state.variant||v.key===state.variant;});
+  var pv=activeVariants.length>0?getOverall(activeVariants[0].key):null;
+
+  /* cohort strip */
+  el('stat-ctrl').innerHTML=ctrl?fmtInt(ctrl.tu)+'<span class="unit">users</span>':'—';
+  var testTu=activeVariants.reduce(function(s,v){var a=getOverall(v.key);return s+(a?a.tu:0);},0);
+  el('stat-test').innerHTML=testTu?fmtInt(testTu)+'<span class="unit">users</span>':'—';
+  el('stat-primary').textContent=c.primary_label;
+  var samp=DATA.sample[c.test][c.os]||{};
+  el('stat-suff').innerHTML=samp.sufficient?
+    '<span style="color:#065F46">✓ Sufficient</span><br><span style="font-family:var(--font-mono);font-size:10px;color:#065F46">req '+fmtInt(samp.req||0)+'/group · met</span>':
+    '<span style="color:#B91C1C">✗ Underpowered</span>';
+
+  /* verdict */
+  el('verdict-mount').innerHTML='<div class="verdict-banner '+c.verdict_cls+'">'+
+    '<div><div class="vb-label">Recommendation · '+c.platform_label+'</div>'+
+    '<div class="vb-verdict">'+c.verdict_text+'</div></div>'+
+    '<div class="vb-note">'+c.verdict_note+'</div></div>';
+
+  el('ab-test-label').textContent=c.test==='IA'?'test_intrusive_seg_*':
+    c.test==='EM'?'test_ems_cashier_trial':'test_hot_products_bonus_activated';
+  el('ab-test-meta').textContent=activeVariants.length+' variant'+(activeVariants.length===1?'':'s')+
+    ' vs default · '+c.platform_label+' · req '+fmtInt(samp.req||0)+'/group';
+
+  var cs=el('col-sub');if(cs)cs.textContent=c.variants.map(function(v){return v.group;}).join(' & ')+' vs '+c.ctrl;
+
+  renderAB(ctrl,activeVariants);
+  renderMonetization(ctrl,activeVariants,pv);
+  renderEngagement(ctrl,activeVariants,pv);
+  renderStats();
+  renderCann();
+}
+
+/* ── A/B strip ────────────────────────────────────────────────────── */
+function renderAB(ctrl,activeVariants){
+  var aggs=[{key:'default',label:'Default',a:ctrl}].concat(
+    activeVariants.map(function(v){return {key:v.key,label:v.label,a:getOverall(v.key)};})
+  );
+  var noArppu=state.country.size>0;
+  /* REMOVED: ad_rpu, iap_rpu, total_rpu per spec */
+  var metrics=[
+    ['Cohort N',      function(a){return fmtInt(a.tu);},           null,true],
+    ['D1 Retention',  function(a){return a.d1.toFixed(2)+'%';},    function(a){return a.d1;},  false,'pct'],
+    ['D3 Retention',  function(a){return a.d3.toFixed(2)+'%';},    function(a){return a.d3;},  false,'pct'],
+    ['D7 Retention',  function(a){return a.d7.toFixed(2)+'%';},    function(a){return a.d7;},  false,'pct'],
+    ['Level 10 %',    function(a){return a.lv10.toFixed(2)+'%';},  function(a){return a.lv10;},false,'pct'],
+    ['IAP Conversion',function(a){return (a.iap_conv<0.01?a.iap_conv.toFixed(3):a.iap_conv.toFixed(2))+'%';},function(a){return a.iap_conv;},false,'pct'],
+    ['LTV-7',         function(a){return fmtUsd4(a.ltv7);},        function(a){return a.ltv7;},false,'rel'],
+    cfg().has_ltv14!==false&&['LTV-14',function(a){return fmtUsd4(a.ltv14||0);},function(a){return a.ltv14||0;},false,'rel'],
+    !noArppu&&cfg().has_arppu!==false&&['ARPPU',function(a){return fmtUsd2(a.arppu||0);},   function(a){return a.arppu||0;},false,'rel'],
+  ].filter(Boolean);
+  var h='<thead><tr><th>Metric</th>';
+  aggs.forEach(function(g){h+='<th class="'+(g.key==='default'?'control-col':'')+'">'+g.label+(g.key==='default'?' · base':'')+'</th>';});
+  h+='</tr></thead><tbody>';
+  metrics.forEach(function(m){
+    h+='<tr><td>'+m[0]+'</td>';
+    aggs.forEach(function(g){
+      if(!g.a){h+='<td>—</td>';return;}
+      var disp=m[1](g.a),delta='';
+      if(g.key!=='default'&&!m[3]&&ctrl&&m[2]){
+        var typ=m[4]||'pct';
+        var d=typ==='pct'?absDiff(m[2](g.a),m[2](ctrl)):pctDelta(m[2](g.a),m[2](ctrl));
+        delta='<span class="delta '+(d>0?'pos':d<0?'neg':'')+'" >'+fmtDelta(d,typ)+'</span>';
+      }
+      h+='<td>'+disp+delta+'</td>';
+    });
+    h+='</tr>';
+  });
+  el('ab-table').innerHTML=h+'</tbody>';
+}
+
+/* ── Monetization ─────────────────────────────────────────────────── */
+function renderMonetization(ctrl,activeVariants,pv){
+  if(!ctrl||!pv){el('mon-kpis').innerHTML='';return;}
+  el('mon-kpis').innerHTML=
+    kpiCard('IAP Conv%',  (pv.iap_conv<0.01?pv.iap_conv.toFixed(3):pv.iap_conv.toFixed(2))+'%','<span>'+activeVariants[0].label+'</span>',absDiff(pv.iap_conv,ctrl.iap_conv),'pct')+
+    kpiCard('LTV-7',      fmtUsd4(pv.ltv7),'<span>7-day</span>',pctDelta(pv.ltv7,ctrl.ltv7),'rel')+
+    (cfg().has_ltv14!==false?kpiCard('LTV-14',fmtUsd4(pv.ltv14||0),'<span>14-day</span>',pctDelta(pv.ltv14||0,ctrl.ltv14||0),'rel'):'')+
+    (state.country.size===0&&cfg().has_arppu!==false?kpiCard('ARPPU',fmtUsd2(pv.arppu||0),'<span>avg rev/paying user</span>',pctDelta(pv.arppu||0,ctrl.arppu||0),'rel'):'');
+  el('rev-meta').textContent=cfg().platform_label+' · ctl '+fmtInt(ctrl.tu);
+  if(cfg().has_ltv_trend){
+    el('ltv-meta').textContent='D0–D14 · '+cfg().platform_label+(state.country.size===1?' · '+Array.from(state.country)[0]:'');
+    document.querySelector('.monetization .chart-grid .card:first-child h4').innerHTML='LTV Trend <em>cumulative per user</em>';
+    var cap=el('ltv-caption');if(cap)cap.textContent='Cumulative LTV per user D0–D14. Updates with country filter.';
+    mkLtvTrend('ch-ltv',activeVariants);
+  } else {
+    el('ltv-meta').textContent='LTV-7 · Indexed to Default = 100';
+    document.querySelector('.monetization .chart-grid .card:first-child h4').innerHTML='LTV-7 <em>per user (indexed)</em>';
+    var cap2=el('ltv-caption');if(cap2)cap2.textContent='7-day lifetime value per user, indexed with Default = 100.';
+    mkLtvIndexBar('ch-ltv',ctrl,activeVariants);
+  }
+  mkLtv7Bar('ch-rev',activeVariants);
+}
+
+/* ── Indexed LTV-7 bar (Default = 100) — for tests without trend data ── */
+function mkLtvIndexBar(id,ctrl,activeVariants){
+  if(typeof Chart==='undefined')return;
+  try{
+    if(charts[id])charts[id].destroy();
+    var cv=el(id);if(!cv)return;
+    var base=ctrl.ltv7||0;
+    var labels=['Default'],data=[100],colors=[GROUP_COLORS[0]];
+    activeVariants.forEach(function(v,i){
+      var a=getOverall(v.key);if(!a)return;
+      labels.push(v.label);
+      data.push(base>0?+(a.ltv7/base*100).toFixed(1):0);
+      colors.push(GROUP_COLORS[(i+1)%GROUP_COLORS.length]);
+    });
+    charts[id]=new Chart(cv,{type:'bar',
+      data:{labels:labels,datasets:[{data:data,backgroundColor:colors,borderRadius:2,maxBarThickness:46}]},
+      options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false},
+          tooltip:{callbacks:{label:function(c){var idx=c.dataIndex;var abs=idx===0?ctrl.ltv7:getOverall(activeVariants[idx-1].key).ltv7;return ' index '+c.parsed.x+' ($'+abs.toFixed(4)+')';}}}},
+        scales:{x:{grid:{color:'#E3DCCA'},min:0,suggestedMax:100,title:{display:true,text:'Index (Default = 100)',font:{size:9},color:'#857C6A'}},
+                y:{grid:{display:false},ticks:{font:{size:11}}}}}});
+  }catch(e){}
+}
+
+/* ── Engagement ───────────────────────────────────────────────────── */
+function renderEngagement(ctrl,activeVariants,pv){
+  if(!ctrl||!pv){el('eng-kpis').innerHTML='';return;}
+  el('eng-kpis').innerHTML=
+    kpiCard('D1 Retention',pv.d1.toFixed(2)+'%','<span>next-day</span>',absDiff(pv.d1,ctrl.d1),'pct')+
+    kpiCard('D3 Retention',pv.d3.toFixed(2)+'%','<span>3-day</span>',absDiff(pv.d3,ctrl.d3),'pct')+
+    kpiCard('D7 Retention',pv.d7.toFixed(2)+'%','<span>7-day</span>',absDiff(pv.d7,ctrl.d7),'pct')+
+    kpiCard('Level 10 %',pv.lv10.toFixed(2)+'%','<span>progression</span>',absDiff(pv.lv10,ctrl.lv10),'pct');
+  el('ret-meta').textContent='D1 · D3 · D7';
+  el('lv-meta').textContent='Δ pp vs Default';
+  var series=[{label:'Default',color:GROUP_COLORS[0],data:[ctrl.d1,ctrl.d3,ctrl.d7]}];
+  activeVariants.forEach(function(v,i){var a=getOverall(v.key);if(!a)return;series.push({label:v.label,color:GROUP_COLORS[(i+1)%GROUP_COLORS.length],data:[a.d1,a.d3,a.d7]});});
+  mkGroupedBar('ch-ret',['D1','D3','D7'],series,'',2,'%');
+  var up=activeVariants.map(function(v,i){var a=getOverall(v.key);if(!a)return null;return {label:v.label,color:GROUP_COLORS[(i+1)%GROUP_COLORS.length],data:[absDiff(a.d1,ctrl.d1),absDiff(a.d3,ctrl.d3),absDiff(a.d7,ctrl.d7),absDiff(a.lv10,ctrl.lv10)]};}).filter(Boolean);
+  mkUpliftLine('ch-lv',['D1','D3','D7','Lv10'],up);
+}
+
+/* ── Stats ────────────────────────────────────────────────────────── */
+function upliftPill(u){if(!u)return '—';var n=parseFloat(String(u).replace('%','').replace('+',''));if(isNaN(n))return u;var cls=n>0?'up-pos':n<0?'up-neg':'up-flat';return '<span class="uplift-pill '+cls+'">'+u+'</span>';}
+function fmtP(p){var f=parseFloat(p);if(isNaN(f))return p;if(f<0.0001)return '<0.0001';return f.toFixed(4);}
+function buildStatTable(vkey,vlabel){
+  var c=cfg();
+  // lookup path depends on test
+  var sk=c.stat_key||vkey;
+  var s;
+  if(c.test==='HP') s=DATA.stats.HP&&DATA.stats.HP[sk]&&DATA.stats.HP[sk][c.os];
+  else if(c.test==='EM') s=DATA.stats.EM&&DATA.stats.EM[sk]&&DATA.stats.EM[sk][c.os];
+  else s=DATA.stats.IA&&DATA.stats.IA[vkey]&&DATA.stats.IA[vkey][c.os];
+  if(!s)return '<div class="note-line">No statistics available.</div>';
+  var samp=DATA.sample[c.test][c.os]||{};
+  var h='<div class="note-line">Primary: '+c.primary+' · MDE '+c.mde+
+    ' · Required/group '+fmtInt(samp.req||0)+' · ctrl '+fmtInt(samp.ctrl||0)+' / test '+fmtInt(samp.test||0)+
+    ' · <span style="color:#065F46">✓ sufficient</span></div>';
+  h+='<table class="stat-table"><thead><tr><th>Metric</th><th>Default</th><th>'+vlabel+'</th>'+
+    '<th>Uplift</th><th>p-value</th><th>95% CI</th><th>Verdict</th></tr></thead><tbody>';
+  METRIC_ORDER.forEach(function(mk){
+    if(mk==='arppu')return;
+    if(c.test==='IA'&&(mk==='iap_revenue'||mk==='total_revenue'))return;
+    if(!s[mk])return;
+    var m=s[mk],isPrimary=mk===c.primary||!!m.primary;
+    var badge,bcls;
+    if(m.sig&&m.dir==='Increasing'){badge='SIG ↑';bcls='sig';}
+    else if(m.sig&&m.dir==='Decreasing'){badge='SIG ↓';bcls='signeg';}
+    else{badge='NS';bcls='ns';}
+    h+='<tr class="'+(isPrimary?'primary-row':'')+'">'+
+      '<td>'+(isPrimary?'★ ':'')+METRIC_LABEL[mk]+(isPrimary?' <span class="badge gold">PRIMARY</span>':'')+'</td>'+
+      '<td>'+m.ctrl_mean+'</td><td>'+(m.test_mean||'—')+'</td>'+
+      '<td>'+upliftPill(m.uplift)+'</td><td>'+fmtP(m.p)+'</td>'+
+      '<td style="font-size:10px">'+m.ci+'</td>'+
+      '<td><span class="badge '+bcls+'">'+badge+'</span></td></tr>';
+  });
+  return h+'</tbody></table>';
+}
+function renderStats(){
+  var c=cfg();
+  var sp=c.stat_panels;
+  var vt1=el('vtab-v1'),vt2=el('vtab-v2');
+  if(vt1){vt1.textContent=sp[0]?sp[0].label:'Variant 1';vt1.classList.add('active');}
+  if(vt2){if(sp[1]){vt2.textContent=sp[1].label;vt2.style.display='';vt2.classList.remove('active');}else{vt2.style.display='none';}}
+  var p1=el('vp-v1'),p2=el('vp-v2');
+  if(p1){p1.classList.add('active');p1.innerHTML='<div class="os-subhead">'+(c.os==='ios'?'&#x1F34E; iOS':'&#x1F916; Android')+' · '+(sp[0]?sp[0].label:'Variant 1')+' vs Default</div>'+buildStatTable(sp[0]?sp[0].key:'test',sp[0]?sp[0].label:'Variant 1');}
+  if(p2){p2.classList.remove('active');p2.innerHTML=sp[1]?'<div class="os-subhead">'+(c.os==='ios'?'&#x1F34E; iOS':'&#x1F916; Android')+' · '+sp[1].label+' vs Default</div>'+buildStatTable(sp[1].key,sp[1].label):'';}
+}
+function showVTab(v){
+  document.querySelectorAll('.vtab').forEach(function(t){t.classList.toggle('active',t.id==='vtab-'+v);});
+  document.querySelectorAll('.vtab-panel').forEach(function(p){p.classList.toggle('active',p.id==='vp-'+v);});
+}
+
+/* ── Cannibalization — CONVERSION ONLY (no revenue) ──────────────── */
+function renderCann(){
+  var c=cfg();
+  var rows=DATA.cann[c.test]||[];
+  var ctrl=c.ctrl;
+  var groups=[{key:ctrl,label:'Default',color:GROUP_COLORS[0]}].concat(
+    c.variants.map(function(v,i){return {key:v.group,label:v.label,color:GROUP_COLORS[(i+1)%GROUP_COLORS.length]};})
+  );
+  if(state.variant){var av=c.variants.find(function(v){return v.key===state.variant;});if(av)groups=groups.filter(function(g){return g.key===ctrl||g.key===av.group;});}
+  var byName={};
+  rows.forEach(function(r){if(!byName[r.name])byName[r.name]={};byName[r.name][r.group]=r;});
+  var ctrlSorted=rows.filter(function(r){return r.group===ctrl;}).sort(function(a,b){return b.conv-a.conv;}).map(function(r){return r.name;});
+  var newNames=[];Object.keys(byName).forEach(function(n){if(!byName[n][ctrl])newNames.push(n);});
+  var allNames=ctrlSorted.concat(newNames);
+  if(state.cannPlacements.size===0)allNames.slice(0,8).forEach(function(n){state.cannPlacements.add(n);});
+  var validSel=allNames.filter(function(n){return state.cannPlacements.has(n);});
+
+  var h='<div class="cann-insight"> '+c.cann_insight+'</div>'+
+    '<div class="cann-controls">'+
+    '<div class="cann-placement-filter"><span class="cc-label">Placements</span>'+
+    '<button class="filter-trigger" onclick="togglePanel(\u0027cann\u0027)" style="min-width:220px">'+
+    '<span class="selection" id="sel-cann">'+validSel.length+' selected</span><span class="chevron">▾</span></button>'+
+    '<div class="filter-panel" id="panel-cann" style="max-height:320px"></div></div></div>'+
+    '<div class="card" style="margin-bottom:14px"><div class="card-head">'+
+    '<h4>Placement Conversion % <em>by group</em></h4>'+
+    '<div class="card-meta">'+groups.map(function(g){return g.label;}).join(' · ')+'</div></div>'+
+    '<div class="card-body"><div class="chart-wrap" id="cann-chart-wrap" style="height:'+Math.max(220,validSel.length*38+60)+'px">'+
+    '<canvas id="ch-cann"></canvas></div></div>'+
+    '<div class="caption">Conversion rate per placement. No revenue figures shown.</div></div>'+
+    '<div id="cann-table-mount"></div>';
+  el('cann-mount').innerHTML=h;
+  CANN={byName:byName,groups:groups,allNames:allNames,ctrl:ctrl};
+  buildCannPanel(allNames,byName,ctrl);
+  updateCannView();
+}
+function updateCannView(){
+  if(!CANN)return;
+  var validSel=CANN.allNames.filter(function(n){return state.cannPlacements.has(n);});
+  var sc=el('sel-cann');if(sc)sc.textContent=validSel.length+' selected';
+  var w=el('cann-chart-wrap');if(w)w.style.height=Math.max(220,validSel.length*38+60)+'px';
+  var tm=el('cann-table-mount');if(tm)tm.innerHTML=cannTableConvOnly(CANN.byName,CANN.groups,validSel,CANN.ctrl);
+  drawCannChart(CANN.byName,CANN.groups,validSel);
+}
+function buildCannPanel(allNames,byName,ctrl){
+  var p=el('panel-cann');if(!p)return;p.innerHTML='';
+  var top=document.createElement('div');top.className='opt';top.style.borderBottom='1px solid var(--border)';
+  top.innerHTML='<span style="font-size:11px;color:var(--ink-3)"><b>Quick:</b> <a href="#" onclick="cannQuick(\u0027top8\u0027);return false;">Top 8</a> \xb7 <a href="#" onclick="cannQuick(\u0027all\u0027);return false;">All</a> \xb7 <a href="#" onclick="cannQuick(\u0027none\u0027);return false;">Clear</a></span>';
+  p.appendChild(top);
+  allNames.forEach(function(n){
+    var isNew=!byName[n][ctrl];
+    var opt=document.createElement('div');opt.className='opt';opt.setAttribute('data-place',n);
+    opt.innerHTML='<input type="checkbox" '+(state.cannPlacements.has(n)?'checked':'')+'> <span>'+n+(isNew?' <span class="new">NEW</span>':'')+'</span>';
+    opt.onclick=function(e){if(e.target.tagName!=='INPUT'){var cb=opt.querySelector('input');cb.checked=!cb.checked;}if(opt.querySelector('input').checked)state.cannPlacements.add(n);else state.cannPlacements.delete(n);syncCannChecks();updateCannView();};
+    p.appendChild(opt);
+  });
+}
+function syncCannChecks(){var p=el('panel-cann');if(!p)return;p.querySelectorAll('.opt').forEach(function(o){var n=o.getAttribute('data-place');if(!n)return;var cb=o.querySelector('input');if(cb)cb.checked=state.cannPlacements.has(n);});}
+function cannQuick(mode){
+  var rows=DATA.cann[cfg().test]||[];
+  var ck=cfg().ctrl;
+  var ctrl=rows.filter(function(r){return r.group===ck;}).sort(function(a,b){return b.conv-a.conv;});
+  state.cannPlacements.clear();
+  if(mode==='top8')ctrl.slice(0,8).forEach(function(r){state.cannPlacements.add(r.name);});
+  else if(mode==='all'){var all={};rows.forEach(function(r){all[r.name]=1;});Object.keys(all).forEach(function(n){state.cannPlacements.add(n);});}
+  syncCannChecks();updateCannView();
+}
+function drawCannChart(byName,groups,names){
+  if(typeof Chart==='undefined')return;
+  if(charts['ch-cann'])charts['ch-cann'].destroy();
+  var cv=el('ch-cann');if(!cv||!names.length)return;
+  try{
+    charts['ch-cann']=new Chart(cv,{type:'bar',
+      data:{labels:names,datasets:groups.map(function(g){return {label:g.label,backgroundColor:g.color,borderRadius:2,maxBarThickness:22,data:names.map(function(n){var r=byName[n]&&byName[n][g.key];return r?+(r.conv*100).toFixed(4):0;})};})},
+      options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+        interaction:{mode:'index',intersect:false},
+        plugins:{legend:{display:true,position:'top',labels:{boxWidth:10,font:{size:10},color:'#4A4337',usePointStyle:true}},
+          tooltip:{callbacks:{label:function(c){return ' '+c.dataset.label+': '+(+c.parsed.x).toFixed(4)+'%';}}}},
+        scales:{x:{grid:{color:'#E3DCCA'},ticks:{callback:function(v){return v+'%';}}},y:{grid:{display:false},ticks:{font:{size:10}}}}}});
+  }catch(e){}
+}
+/* Cann table — conversion only, no revenue */
+function cannTableConvOnly(byName,groups,names,ctrl){
+  var headCols='<th>Placement</th>';
+  groups.forEach(function(g){headCols+='<th colspan="2" style="text-align:center;border-left:1px solid var(--border)">'+g.label+'</th>';});
+  var subCols='<th></th>';
+  groups.forEach(function(g){subCols+='<th style="border-left:1px solid var(--border)">Buyers</th><th>Conv%</th>';});
+  var h='<div style="overflow-x:auto"><table class="cann-table"><thead><tr>'+headCols+'</tr><tr>'+subCols+'</tr></thead><tbody>';
+  names.forEach(function(name){
+    var ctrlRec=byName[name]&&byName[name][ctrl];
+    h+='<tr><td style="max-width:220px">'+name+(!ctrlRec?' <span class="new">NEW</span>':'')+'</td>';
+    groups.forEach(function(g){
+      var r=byName[name]&&byName[name][g.key];
+      if(r){
+        h+='<td style="border-left:1px solid var(--border)">'+(r.buyers||r.events||'—')+'</td>'+
+          '<td>'+(r.conv*100).toFixed(3)+'%</td>';
+      }else{
+        h+='<td style="border-left:1px solid var(--border)">—</td>'+
+          '<td>'+(g.key!==ctrl&&ctrlRec?'<span class="absent">ABS</span>':'—')+'</td>';
+      }
+    });
+    h+='</tr>';
+  });
+  return h+'</tbody></table></div>';
+}
+
+/* ── LTV Trend ────────────────────────────────────────────────────── */
+function mkLtvTrend(id,activeVariants){
+  if(typeof Chart==='undefined')return;
+  try{
+    if(charts[id])charts[id].destroy();
+    var cv=el(id);if(!cv)return;
+    var c=cfg();
+    if(!c.has_ltv_trend){
+      /* HP has no trend data — show placeholder text */
+      if(charts[id])charts[id].destroy();
+      cv.getContext('2d').clearRect(0,0,cv.width,cv.height);
+      el('ltv-meta').textContent='LTV trend not available for this test';
+      return;
+    }
+    var trend;
+    if(state.country.size===1){
+      var cn=Array.from(state.country)[0];
+      trend=DATA.ltv_trend_country[cn];
+    }else{
+      trend=DATA.ltv_trend_overall[c.test]&&DATA.ltv_trend_overall[c.test][c.os];
+    }
+    if(!trend)return;
+    var datasets=[{label:'Default',data:trend.ctrl,borderColor:GROUP_COLORS[0],backgroundColor:'transparent',borderWidth:2.5,pointRadius:3,tension:0.35,fill:false}];
+    activeVariants.forEach(function(v,i){
+      var vals=trend.groups[v.group];if(!vals)return;
+      datasets.push({label:v.label,data:vals,borderColor:GROUP_COLORS[(i+1)%GROUP_COLORS.length],backgroundColor:'transparent',borderWidth:2.5,pointRadius:3,tension:0.35,fill:false,borderDash:i>0?[4,3]:[]});
+    });
+    charts[id]=new Chart(cv,{type:'line',
+      data:{labels:(trend.days||[]).map(function(d){return 'D'+d;}),datasets:datasets},
+      options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+        plugins:{legend:{display:true,position:'top',labels:{boxWidth:10,font:{size:10},color:'#4A4337',usePointStyle:true}},
+          tooltip:{callbacks:{label:function(c){return ' '+c.dataset.label+': $'+c.parsed.y.toFixed(4);}}}},
+        scales:{x:{grid:{display:false},title:{display:true,text:'Day',font:{size:9},color:'#857C6A'}},
+          y:{grid:{color:'#E3DCCA'},beginAtZero:true,ticks:{callback:function(v){return '$'+(+v).toFixed(3);}}}}}});
+  }catch(e){}
+}
+
+/* LTV-7 grouped bar by country */
+function mkLtv7Bar(id,activeVariants){
+  if(typeof Chart==='undefined')return;
+  try{
+    if(charts[id])charts[id].destroy();
+    var cv=el(id);if(!cv)return;
+    var c=cfg();
+    var ctrlRows=DATA.country[c.test].filter(function(r){return r.group===c.ctrl&&r.os===c.os;});
+    if(state.country.size>0) ctrlRows=ctrlRows.filter(function(r){return state.country.has(r.country);});
+    var countries=ctrlRows.map(function(r){return r.country;});
+    var datasets=[{label:'Default',data:ctrlRows.map(function(r){return r.ltv7;}),backgroundColor:GROUP_COLORS[0],borderRadius:2,maxBarThickness:36}];
+    activeVariants.forEach(function(v,i){
+      var rows=DATA.country[c.test].filter(function(r){return r.group===v.group&&r.os===c.os;});
+      if(state.country.size>0) rows=rows.filter(function(r){return state.country.has(r.country);});
+      datasets.push({label:v.label,data:countries.map(function(cn){var r=rows.find(function(r){return r.country===cn;});return r?r.ltv7:0;}),backgroundColor:GROUP_COLORS[(i+1)%GROUP_COLORS.length],borderRadius:2,maxBarThickness:36});
+    });
+    charts[id]=new Chart(cv,{type:'bar',
+      data:{labels:countries,datasets:datasets},
+      options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+        plugins:{legend:{display:true,position:'top',labels:{boxWidth:10,font:{size:10},color:'#4A4337',usePointStyle:true}},
+          tooltip:{callbacks:{label:function(c){return ' '+c.dataset.label+': $'+c.parsed.y.toFixed(4);}}}},
+        scales:{x:{grid:{display:false}},y:{grid:{color:'#E3DCCA'},ticks:{callback:function(v){return '$'+(+v).toFixed(4);}}}}}});
+  }catch(e){}
+}
+
+/* ── chart helpers ────────────────────────────────────────────────── */
+function mkGroupedBar(id,labels,series,prefix,digits,suffix){
+  if(typeof Chart==='undefined')return;
+  try{
+    if(charts[id])charts[id].destroy();
+    var cv=el(id);if(!cv)return;
+    prefix=prefix||'';suffix=suffix||'';digits=digits===undefined?2:digits;
+    charts[id]=new Chart(cv,{type:'bar',
+      data:{labels:labels,datasets:series.map(function(s){return {label:s.label,data:s.data,backgroundColor:s.color,borderRadius:2,maxBarThickness:54};})},
+      options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+        plugins:{legend:{display:true,position:'top',labels:{boxWidth:10,font:{size:10},color:'#4A4337',usePointStyle:true}}},
+        scales:{x:{grid:{display:false}},y:{grid:{color:'#E3DCCA'},ticks:{callback:function(v){return prefix+(+v).toFixed(digits)+suffix;}}}}}});
+  }catch(e){}
+}
+function mkUpliftLine(id,labels,series){
+  if(typeof Chart==='undefined')return;
+  try{
+    if(charts[id])charts[id].destroy();
+    var cv=el(id);if(!cv)return;
+    var allVals=[];series.forEach(function(s){s.data.forEach(function(v){allVals.push(v);});});
+    var lo=Math.min.apply(null,allVals),hi=Math.max.apply(null,allVals);
+    var pad=Math.max((hi-lo)*0.25,Math.abs(hi)*0.05,0.05);
+    charts[id]=new Chart(cv,{type:'line',
+      data:{labels:labels,datasets:series.map(function(s){return {label:s.label,data:s.data,borderColor:s.color,backgroundColor:s.color,borderWidth:2.5,pointRadius:5,pointHoverRadius:7,tension:0.2,fill:false};})},
+      options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+        plugins:{legend:{display:true,position:'top',labels:{boxWidth:10,font:{size:10},color:'#4A4337',usePointStyle:true}},
+          tooltip:{callbacks:{label:function(c){return ' '+c.dataset.label+': '+(c.parsed.y>=0?'+':'')+c.parsed.y.toFixed(2)+' pp vs ctl';}}}},
+        scales:{x:{grid:{display:false}},y:{grid:{color:'#E3DCCA'},beginAtZero:false,min:lo-pad,max:hi+pad,
+          ticks:{callback:function(v){return (v>0?'+':'')+(+v).toFixed(2)+' pp';}}}}}});
+  }catch(e){}
+}
+
+/* ── filters ──────────────────────────────────────────────────────── */
+function buildFilterPanels(){
+  var countries=getCountries();
+  var cp=el('panel-country');cp.innerHTML='';
+  var aOpt=document.createElement('div');aOpt.className='opt';
+  aOpt.innerHTML='<input type="checkbox" '+(state.country.size===0?'checked':'')+'> <span><b>All countries</b></span>';
+  aOpt.onclick=function(){state.country.clear();syncCountryChecks();updateSel();render();};
+  cp.appendChild(aOpt);
+  countries.forEach(function(c){
+    var opt=document.createElement('div');opt.className='opt';opt.setAttribute('data-country',c);
+    opt.innerHTML='<input type="checkbox" '+(state.country.has(c)?'checked':'')+'> <span>'+c+'</span>';
+    opt.onclick=function(e){
+      if(e.target.tagName!=='INPUT'){var cb=opt.querySelector('input');cb.checked=!cb.checked;}
+      if(opt.querySelector('input').checked)state.country.add(c);else state.country.delete(c);
+      syncCountryChecks();state.cannPlacements.clear();updateSel();render();
+    };
+    cp.appendChild(opt);
+  });
+  var vp=el('panel-variant');vp.innerHTML='';
+  [{k:null,l:'All variants'}].concat(getVariants().map(function(v){return {k:v.key,l:v.label};})).forEach(function(v){
+    var opt=document.createElement('div');opt.className='opt';
+    opt.innerHTML='<span>'+(state.variant===v.k?'✓ ':'')+v.l+'</span>';
+    opt.onclick=function(){state.variant=v.k;state.cannPlacements.clear();closePanels();updateSel();render();};
+    vp.appendChild(opt);
+  });
+}
+function syncCountryChecks(){var cp=el('panel-country');if(!cp)return;cp.querySelectorAll('.opt').forEach(function(o){var c=o.getAttribute('data-country');var cb=o.querySelector('input');if(!cb)return;cb.checked=c?state.country.has(c):state.country.size===0;});}
+function updateSel(){
+  var sc=el('sel-country');
+  if(sc)sc.textContent=state.country.size===0?'All countries':state.country.size===1?Array.from(state.country)[0]:state.country.size+' selected';
+  var sv=el('sel-variant');
+  if(sv){var av=getVariants().find(function(v){return v.key===state.variant;});sv.textContent=av?av.label:'All variants';}
+}
+function togglePanel(key){var p=el('panel-'+key);var open=p&&p.classList.contains('open');closePanels();if(!open&&p)p.classList.add('open');}
+function closePanels(){document.querySelectorAll('.filter-panel').forEach(function(p){p.classList.remove('open');});}
+document.addEventListener('click',function(e){if(!e.target.closest('.filter')&&!e.target.closest('.cann-placement-filter'))closePanels();});
+function resetFilters(){state.country.clear();state.variant=null;state.cannPlacements.clear();updateSel();buildFilterPanels();render();}
+
+/* ── switchReport ─────────────────────────────────────────────────── */
+function switchReport(rep){
+  ACTIVE=rep;
+  document.querySelectorAll('.test-tab').forEach(function(t){t.classList.toggle('on',t.id==='tab-'+rep);});
+  state.country.clear();state.variant=null;state.cannPlacements.clear();
+  buildFilterPanels();render();
+}
+
+/* ── init ─────────────────────────────────────────────────────────── */
+state.cannPlacements=new Set();
+switchReport('HP');
+</script>
+</body></html>
