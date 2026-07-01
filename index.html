@@ -964,7 +964,7 @@ function buildStatTable(vkey,vlabel){
     '<th>Uplift</th><th>p-value</th><th>95% CI</th><th>Verdict</th></tr></thead><tbody>';
   METRIC_ORDER.forEach(function(mk){
     if(mk==='arppu')return;
-    if(c.test==='IA'&&(mk==='iap_revenue'||mk==='total_revenue'))return;
+    if(mk==='iap_revenue'||mk==='total_revenue')return;
     if(!s[mk])return;
     var m=s[mk],isPrimary=mk===c.primary||!!m.primary;
     var badge,bcls;
